@@ -26,7 +26,8 @@ npm start
 Run `npm start` and open http://localhost:3000. The page is a month calendar
 with each assignment on its due date; click any day to add an assignment due
 that day. A column on the left lists every assignment in text, split into
-To do and Completed, with an option to mark it completed or reopen it.
+Late, Upcoming and Completed, with an option to mark it completed or reopen
+it. The Late section appears only when something is past due.
 Completed assignments stay in the Completed list for 24 hours, then drop off
 the list automatically; they remain on the calendar and in the database. Each
 open assignment is labeled by how close it is: **Late** (past due), **Now**

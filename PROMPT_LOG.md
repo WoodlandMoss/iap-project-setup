@@ -352,6 +352,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > actually if you can replicate the UI of disco elysium in general that would be amazing
 > ok lets remove the big plus since we can just click a day to add an assignment. also lets rename the different assignment states just NOW for due day of. Soon for a few days away and then something nutral for a week away [...] remove the artsy qoutes. i liked the UI of disco. i dont want you to copy it's wirting.
 > also lets have the completed section remove any completed asignments after 24 hours. if it doesn't aready so we can savor completing it but dont have to remove it ourslefes
+> and lets have a late section only show up above upcoming when there is something late. but not show up if there's nothing late you know?
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -376,6 +377,8 @@ a GitHub-signed merge commit (`e4ec9df`).
   assignment is completed and clears it on reopen. The page lists a
   completed assignment for 24 hours with a "clears in N hours" count, then
   drops it from the list. It stays on the calendar and in the database.
+- **Late section.** Past-due assignments are listed in their own Late
+  section above Upcoming. The section is hidden when nothing is late.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.

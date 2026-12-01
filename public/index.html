@@ -39,6 +39,7 @@
       var(--bg);
   }
   button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
 
   /* Header */
   header {
@@ -69,6 +70,8 @@
     display: flex; align-items: center; gap: 10px;
   }
   .section::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .section.late-section { color: var(--red); }
+  .section.late-section::after { background: color-mix(in srgb, var(--red) 45%, var(--line)); }
   .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
   .entry { scroll-margin: 40px; }
   .entry p { margin: 0; }
@@ -174,7 +177,9 @@
 <div class="layout">
   <aside aria-label="Assignments">
     <p class="scene" id="scene"></p>
-    <div class="section">To do</div>
+    <div class="section late-section" id="late-heading" hidden>Late</div>
+    <ol class="log" id="log-late" hidden></ol>
+    <div class="section">Upcoming</div>
     <ol class="log" id="log-open"></ol>
     <div class="section">Completed</div>
     <ol class="log" id="log-done"></ol>
@@ -265,11 +270,16 @@
       .filter((a) => a.status === 'completed' && hoursLeft(a) > 0)
       .sort((x, y) => (y.completedAt || '').localeCompare(x.completedAt || ''));
     $('scene').textContent = sceneText(open);
-    fillLog('log-open', open, 'Nothing to do.');
-    fillLog('log-done', done, 'Nothing completed in the last 24 hours.');
+    // The Late section only appears when something is past due.
+    const late = open.filter((a) => daysUntil(a.dueDate) < 0);
+    const upcoming = open.filter((a) => daysUntil(a.dueDate) >= 0);
+    $('late-heading').hidden = $('log-late').hidden = late.length === 0;
+    fillLog('log-late', late, '');
+    fillLog('log-open', upcoming, 'Nothing upcoming.', late.length);
+    fillLog('log-done', done, 'Nothing completed in the last 24 hours.', open.length);
   }
 
-  function fillLog(id, items, emptyText) {
+  function fillLog(id, items, emptyText, offset = 0) {
     const ol = $(id);
     if (!items.length) {
       const li = document.createElement('li');
@@ -278,7 +288,7 @@
       ol.replaceChildren(li);
       return;
     }
-    ol.replaceChildren(...items.map((a, i) => entry(a, i + 1)));
+    ol.replaceChildren(...items.map((a, i) => entry(a, offset + i + 1)));
   }
 
   function entry(a, number) {
