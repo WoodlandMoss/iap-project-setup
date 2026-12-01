@@ -139,16 +139,23 @@
   .choices { display: grid; gap: 4px; }
   .choices .option { margin: 0; }
 
+  /* Notices appear in the header, between the title and the month, so they
+     never cover the calendar. */
   .toast {
-    position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 6;
-    background: rgba(13, 13, 14, 0.95); border: 1px solid var(--line); padding: 10px 20px;
+    flex: 1; min-width: 0; text-align: center;
     letter-spacing: 0.14em; text-transform: uppercase; font-size: 13px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     opacity: 0; transition: opacity 0.25s; pointer-events: none;
   }
   .toast.show { opacity: 1; }
   .toast .sub { color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
 
   @media (max-width: 860px) {
+    header { position: relative; }
+    .toast {
+      position: absolute; left: 0; right: 0; top: 0; padding: 16px 22px 0;
+      height: 52px; text-align: left; background: var(--ink);
+    }
     html, body { height: auto; }
     body { display: block; }
     .layout { display: flex; flex-direction: column; }
@@ -166,6 +173,7 @@
 <body>
 <header>
   <div class="brand">Assignment Tracker</div>
+  <div class="toast" id="toast" role="status"></div>
   <div class="switcher" aria-label="Month">
     <button id="prev" aria-label="Previous month">‹</button>
     <div class="month" id="month-label" aria-live="polite"></div>
@@ -206,7 +214,6 @@
   </form>
 </dialog>
 
-<div class="toast" id="toast" role="status"></div>
 
 <script>
   const $ = (id) => document.getElementById(id);

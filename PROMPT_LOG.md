@@ -362,6 +362,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > also remove "Every deadline has something to say" and "The desk is clear. [...]" i already asked no need for the text
 > im sorry remove what you added: "Click a day to add an assignment / 2 to do" just make it empty or som
 > can you make for the font of the brackets and waht's inside bigger. hard to read. also dont show the hours left for the completed assignemtns to clear.
+> you know the effect that happens when you reopen ot complete somthing. can we move it so it doens'ty block the calender like between the app name and the month
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -397,6 +398,9 @@ a GitHub-signed merge commit (`e4ec9df`).
   in larger bold type. Completed items show no bracket or countdown.
 - **No helper text.** Removed the header subtitle, the "N to do" summary
   line and the empty-list messages; empty sections simply show nothing.
+- **Notices in the header.** "Task complete", "Reopened" and "Added"
+  notices now appear in the header between the title and the month, so
+  they never cover the calendar. On phones they briefly replace the title.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
