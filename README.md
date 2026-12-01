@@ -21,11 +21,20 @@ npm run test:coverage
 npm start
 ```
 
+## Web page
+
+Run `npm start` and open http://localhost:3000. The page has three tabs:
+**Upcoming** (open assignments, soonest first, with overdue and due-soon
+highlighting), **Completed**, and **New assignment**. Each assignment has a
+button to mark it completed or reopen it. The page uses the same JSON API
+below; it has no separate backend.
+
 ## API
 
 - `GET /health` — liveness check
 - `POST /assignments` — create an assignment (`title`, `dueDate` required; `course` optional)
 - `GET /assignments` — list all assignments, soonest due date first
+- `PATCH /assignments/:id` — change `status` to `open` or `completed`
 
 Every response carries an `X-Request-Id` header (the caller's own, if it
 sent a valid one). 500 responses also include it in the body.

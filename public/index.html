@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assignment Tracker</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --border: #2a2f3a;
+    --text: #e8eaf0;
+    --muted: #9aa1b2;
+    --accent: #6ea8fe;
+    --accent-ink: #0b1a33;
+    --ok: #4ccf8a;
+    --warn: #f2b34a;
+    --danger: #ff6b6b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 1;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 24px;
+    background: rgba(15, 17, 21, 0.92);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+    flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; letter-spacing: 0.2px; }
+  .brand span { color: var(--muted); font-weight: 500; }
+  nav.capsule {
+    display: inline-flex; gap: 4px; padding: 4px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+  }
+  nav.capsule button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 7px 16px; border-radius: 999px; font: inherit; cursor: pointer;
+  }
+  nav.capsule button:hover { color: var(--text); }
+  nav.capsule button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  nav.capsule .count {
+    display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px;
+    border-radius: 999px; background: var(--panel-2); color: var(--text); font-size: 12px;
+  }
+  nav.capsule button[aria-selected="true"] .count { background: rgba(11, 26, 51, 0.25); color: var(--accent-ink); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .stat .n { font-size: 24px; font-weight: 700; }
+  .stat .l { color: var(--muted); font-size: 13px; }
+  .stat.overdue .n { color: var(--danger); }
+  .stat.soon .n { color: var(--warn); }
+  .stat.done .n { color: var(--ok); }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  ul.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .card {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px;
+  }
+  .card .title { font-weight: 600; }
+  .card.completed .title { color: var(--muted); text-decoration: line-through; }
+  .meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; color: var(--muted); font-size: 13px; }
+  .pill { padding: 1px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: var(--text); font-size: 12px; }
+  .due-overdue { color: var(--danger); font-weight: 600; }
+  .due-soon { color: var(--warn); font-weight: 600; }
+  button.action {
+    flex-shrink: 0; border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  button.action:hover { border-color: var(--accent); }
+  button.action.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .empty { color: var(--muted); padding: 28px; text-align: center; border: 1px dashed var(--border); border-radius: var(--radius); }
+  form { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: grid; gap: 14px; max-width: 520px; }
+  label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+  input {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font: inherit; color-scheme: dark;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .error { color: var(--danger); font-size: 13px; min-height: 18px; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px;
+    padding: 8px 18px; font-size: 14px; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) {
+    header { padding: 12px 16px; }
+    nav.capsule { width: 100%; }
+    nav.capsule button { flex: 1; padding: 7px 8px; white-space: nowrap; font-size: 14px; }
+    .stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .stat .n { font-size: 20px; }
+    .card { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Assignment Tracker <span>· coursework in one place</span></div>
+  <nav class="capsule" role="tablist" aria-label="Views">
+    <button role="tab" data-view="upcoming" aria-selected="true">Upcoming<span class="count" id="count-upcoming">0</span></button>
+    <button role="tab" data-view="completed" aria-selected="false">Completed<span class="count" id="count-completed">0</span></button>
+    <button role="tab" data-view="new" aria-selected="false">New assignment</button>
+  </nav>
+</header>
+
+<main>
+  <section class="stats" aria-label="Summary">
+    <div class="stat overdue"><div class="n" id="stat-overdue">0</div><div class="l">Overdue</div></div>
+    <div class="stat soon"><div class="n" id="stat-soon">0</div><div class="l">Due in 7 days</div></div>
+    <div class="stat done"><div class="n" id="stat-done">0</div><div class="l">Completed</div></div>
+  </section>
+
+  <section id="view-upcoming" role="tabpanel">
+    <h1>Upcoming</h1>
+    <ul class="list" id="list-upcoming"></ul>
+  </section>
+
+  <section id="view-completed" role="tabpanel" hidden>
+    <h1>Completed</h1>
+    <ul class="list" id="list-completed"></ul>
+  </section>
+
+  <section id="view-new" role="tabpanel" hidden>
+    <h1>New assignment</h1>
+    <form id="new-form" novalidate>
+      <label>Title <input name="title" required maxlength="200" placeholder="Read chapter 7"></label>
+      <label>Course (optional) <input name="course" maxlength="100" placeholder="EECE 4081"></label>
+      <label>Due date <input name="dueDate" type="date" required></label>
+      <div class="error" id="form-error" role="alert"></div>
+      <div><button class="action primary" type="submit">Add assignment</button></div>
+    </form>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const state = { assignments: [] };
+  const $ = (id) => document.getElementById(id);
+
+  function daysUntil(dueDate) {
+    const [y, m, d] = dueDate.split('-').map(Number);
+    const due = new Date(y, m - 1, d);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((due - today) / 86400000);
+  }
+
+  function dueText(a) {
+    const n = daysUntil(a.dueDate);
+    const date = new Date(a.dueDate + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    if (a.status === 'completed') return { text: 'Due ' + date, cls: '' };
+    if (n < 0) return { text: `Overdue by ${-n} day${n === -1 ? '' : 's'} · ${date}`, cls: 'due-overdue' };
+    if (n === 0) return { text: 'Due today', cls: 'due-soon' };
+    if (n <= 7) return { text: `Due in ${n} day${n === 1 ? '' : 's'} · ${date}`, cls: 'due-soon' };
+    return { text: 'Due ' + date, cls: '' };
+  }
+
+  function card(a) {
+    const li = document.createElement('li');
+    li.className = 'card' + (a.status === 'completed' ? ' completed' : '');
+    const info = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'title';
+    title.textContent = a.title;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    if (a.course) {
+      const pill = document.createElement('span');
+      pill.className = 'pill';
+      pill.textContent = a.course;
+      meta.append(pill);
+    }
+    const due = dueText(a);
+    const dueEl = document.createElement('span');
+    dueEl.textContent = due.text;
+    if (due.cls) dueEl.className = due.cls;
+    meta.append(dueEl);
+    info.append(title, meta);
+
+    const btn = document.createElement('button');
+    btn.className = 'action' + (a.status === 'open' ? ' primary' : '');
+    btn.textContent = a.status === 'open' ? 'Mark completed' : 'Reopen';
+    btn.addEventListener('click', () => setStatus(a, a.status === 'open' ? 'completed' : 'open'));
+    li.append(info, btn);
+    return li;
+  }
+
+  function render() {
+    const open = state.assignments.filter((a) => a.status !== 'completed');
+    const done = state.assignments.filter((a) => a.status === 'completed');
+    fill('list-upcoming', open, 'Nothing due. Add an assignment to get started.');
+    fill('list-completed', done.slice().reverse(), 'No completed assignments yet.');
+    $('count-upcoming').textContent = open.length;
+    $('count-completed').textContent = done.length;
+    $('stat-overdue').textContent = open.filter((a) => daysUntil(a.dueDate) < 0).length;
+    $('stat-soon').textContent = open.filter((a) => { const n = daysUntil(a.dueDate); return n >= 0 && n <= 7; }).length;
+    $('stat-done').textContent = done.length;
+  }
+
+  function fill(id, items, emptyText) {
+    const list = $(id);
+    list.replaceChildren(...items.map(card));
+    if (!items.length) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = emptyText;
+      list.append(li);
+    }
+  }
+
+  function show(view) {
+    document.querySelectorAll('nav.capsule button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === view)));
+    ['upcoming', 'completed', 'new'].forEach((v) => { $('view-' + v).hidden = v !== view; });
+    if (view === 'new') document.querySelector('#new-form input[name=title]').focus();
+  }
+
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  async function api(method, path, body) {
+    const res = await fetch(path, {
+      method,
+      headers: body ? { 'content-type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+  }
+
+  async function load() {
+    try {
+      state.assignments = await api('GET', '/assignments');
+      render();
+    } catch (err) {
+      toast('Could not load assignments: ' + err.message);
+    }
+  }
+
+  async function setStatus(a, status) {
+    try {
+      await api('PATCH', '/assignments/' + a.id, { status });
+      toast(status === 'completed' ? 'Marked completed' : 'Reopened');
+      await load();
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
+  document.querySelectorAll('nav.capsule button').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+
+  $('new-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const data = Object.fromEntries(new FormData(form));
+    $('form-error').textContent = '';
+    if (!data.title.trim() || !data.dueDate) {
+      $('form-error').textContent = 'Enter a title and a due date.';
+      return;
+    }
+    try {
+      await api('POST', '/assignments', {
+        title: data.title.trim(),
+        course: data.course.trim() || undefined,
+        dueDate: data.dueDate,
+      });
+      form.reset();
+      toast('Assignment added');
+      await load();
+      show('upcoming');
+    } catch (err) {
+      $('form-error').textContent = err.message;
+    }
+  });
+
+  load();
+</script>
+</body>
+</html>

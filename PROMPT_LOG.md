@@ -337,3 +337,33 @@ Claude's assistance is recorded here, in this log.
 PR #10 because those commits showed as Unverified on GitHub. The same
 content was re-submitted as PR #11 (`3def689`, `82a119d`) and merged with
 a GitHub-signed merge commit (`e4ec9df`).
+
+---
+
+## After M8: Web page and completion status
+
+**Tool:** Claude Code (cloud session). Commits are authored by Caleb Turris.
+
+**Prompts:**
+> it's not a website or anything?
+> can you make it like how my group project was?
+
+**Response:** Added a web page served by Express at `/` (`public/index.html`):
+a dark theme with a capsule-style tab bar modeled on the team project's
+header. Its tabs are Upcoming (open assignments, soonest first, with overdue
+and due-within-7-days highlighting), Completed, and New assignment, plus
+summary counts. The page is a client of the existing JSON API. So that the
+app can track "open versus completed" as its README describes, added
+`PATCH /assignments/:id` with `status` `open` or `completed`, validated by a
+new `validateStatus` function. The handler reads back the updated row and
+logs `assignment.status_changed`. Checked the page in headless Chromium at
+desktop and phone widths, with no browser errors.
+
+**Diff:**
+- **Added:** `public/index.html`, `test/acceptance.status.test.js`
+- **Modified:** `src/index.js` (static page, `PATCH` route),
+  `src/validation.js` (`validateStatus`), `test/unit.validation.test.js`
+  (two status tests), `README.md` (web page section and `PATCH` route)
+
+26/26 tests passing. This is beyond the M1–M8 milestones and was not
+submitted for any of them.

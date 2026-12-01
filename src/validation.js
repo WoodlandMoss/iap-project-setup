@@ -14,4 +14,13 @@ function validateAssignmentInput({ title, dueDate } = {}) {
   return { ok: true };
 }
 
-module.exports = { isValidDate, validateAssignmentInput };
+const STATUSES = ['open', 'completed'];
+
+function validateStatus(status) {
+  if (!STATUSES.includes(status)) {
+    return { ok: false, error: 'status must be "open" or "completed"' };
+  }
+  return { ok: true };
+}
+
+module.exports = { isValidDate, validateAssignmentInput, validateStatus, STATUSES };

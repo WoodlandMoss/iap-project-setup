@@ -1,7 +1,8 @@
 const crypto = require('node:crypto');
+const path = require('node:path');
 const express = require('express');
 const { createDb } = require('./db');
-const { validateAssignmentInput } = require('./validation');
+const { validateAssignmentInput, validateStatus } = require('./validation');
 const { createLogger } = require('./logger');
 
 const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
@@ -34,6 +35,9 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
     next();
   });
 
+  // The web page (public/index.html) is a client of the same JSON API.
+  app.use(express.static(path.join(__dirname, '..', 'public')));
+
   app.get('/health', (req, res) => {
     res.json({ status: 'ok' });
   });
@@ -63,6 +67,30 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
     const rows = db.prepare('SELECT * FROM assignment ORDER BY dueDate ASC').all();
     req.log.info('assignment.listed', { count: rows.length });
     res.json(rows);
+  });
+
+  app.patch('/assignments/:id', (req, res) => {
+    const id = Number(req.params.id);
+    const { status } = req.body || {};
+    const validation = validateStatus(status);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(404).json({ error: 'assignment not found' });
+    }
+    if (!validation.ok) {
+      req.log.warn('assignment.validation_failed', { reason: validation.error });
+      return res.status(400).json({ error: validation.error });
+    }
+
+    const { changes } = db
+      .prepare('UPDATE assignment SET status = ? WHERE id = ?')
+      .run(status, id);
+    if (changes === 0) {
+      return res.status(404).json({ error: 'assignment not found' });
+    }
+
+    const updated = db.prepare('SELECT * FROM assignment WHERE id = ?').get(id);
+    req.log.info('assignment.status_changed', { assignmentId: id, status });
+    res.json(updated);
   });
 
   // Unhandled errors (e.g. SQLite failures) are logged with the requestId and
