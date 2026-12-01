@@ -23,11 +23,15 @@ npm start
 
 ## Web page
 
-Run `npm start` and open http://localhost:3000. The page has three tabs:
-**Upcoming** (open assignments, soonest first, with overdue and due-soon
-highlighting), **Completed**, and **New assignment**. Each assignment has a
-button to mark it completed or reopen it. The page uses the same JSON API
-below; it has no separate backend.
+Run `npm start` and open http://localhost:3000. The page is a month calendar
+with each assignment on its due date. A column on the left lists every
+assignment in text, split into Upcoming and Completed, with an option to mark
+it completed or reopen it. The big **+** in the bottom-right corner (or a click
+on any calendar day) adds an assignment. The look is inspired by Disco
+Elysium's interface: a dark dialogue-style log, painterly colours, serif type,
+and an inner "voice" per assignment based on how close it is (Deadline,
+Urgency, Foresight, Patience, Relief). No game assets are used. The page uses
+the same JSON API below; it has no separate backend.
 
 ## API
 

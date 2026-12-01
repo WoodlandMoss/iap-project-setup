@@ -347,17 +347,29 @@ a GitHub-signed merge commit (`e4ec9df`).
 **Prompts:**
 > it's not a website or anything?
 > can you make it like how my group project was?
+> i wanted it more like a calender with the assignemts on there. then left coulmn with the assignments in text. with a big plus sign on the more empty corners to add more assignments
+> and make the color pallete disco elysium coded
+> actually if you can replicate the UI of disco elysium in general that would be amazing
 
-**Response:** Added a web page served by Express at `/` (`public/index.html`):
-a dark theme with a capsule-style tab bar modeled on the team project's
-header. Its tabs are Upcoming (open assignments, soonest first, with overdue
-and due-within-7-days highlighting), Completed, and New assignment, plus
-summary counts. The page is a client of the existing JSON API. So that the
-app can track "open versus completed" as its README describes, added
-`PATCH /assignments/:id` with `status` `open` or `completed`, validated by a
-new `validateStatus` function. The handler reads back the updated row and
-logs `assignment.status_changed`. Checked the page in headless Chromium at
-desktop and phone widths, with no browser errors.
+**Response:**
+- **Web page.** Added a single page served by Express at `/`
+  (`public/index.html`):
+  - a month calendar with each assignment on its due date, colored by course;
+  - a left column listing assignments in text (Upcoming and Completed);
+  - a large **+** button in the bottom-right corner, plus a click on any day,
+    to add an assignment.
+- **Style.** An original interface inspired by Disco Elysium: a dark
+  dialogue-style log, painterly colors, serif type, numbered options, and an
+  inner "voice" per assignment chosen by how close its due date is. No game
+  assets or text are used. A first version styled like the team project was
+  replaced by this one at the user's request.
+- **Completion status.** So the app can track "open versus completed" as its
+  README describes, added `PATCH /assignments/:id` with `status` `open` or
+  `completed`, validated by a new `validateStatus` function. The handler reads
+  back the updated row and logs `assignment.status_changed`.
+- **Checking.** Checked the page in headless Chromium at desktop and phone
+  widths: add, mark completed, and month view all worked, with no browser
+  errors.
 
 **Diff:**
 - **Added:** `public/index.html`, `test/acceptance.status.test.js`
