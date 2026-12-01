@@ -354,6 +354,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > also lets have the completed section remove any completed asignments after 24 hours. if it doesn't aready so we can savor completing it but dont have to remove it ourslefes
 > and lets have a late section only show up above upcoming when there is something late. but not show up if there's nothing late you know?
 > replcae yor memory with "Memory — "Good. The first step is admitting there's a problem...""
+> and then instead of "write it down" do "Remember It."
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -382,7 +383,7 @@ a GitHub-signed merge commit (`e4ec9df`).
   section above Upcoming. The section is hidden when nothing is late.
 - **Add box heading.** At the user's request, the add box opens with the
   user-supplied line: MEMORY — "Good. The first step is admitting there's a
-  problem..."
+  problem..." Its submit option reads "1. Remember It."
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
