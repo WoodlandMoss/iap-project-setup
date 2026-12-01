@@ -337,3 +337,152 @@ Claude's assistance is recorded here, in this log.
 PR #10 because those commits showed as Unverified on GitHub. The same
 content was re-submitted as PR #11 (`3def689`, `82a119d`) and merged with
 a GitHub-signed merge commit (`e4ec9df`).
+
+---
+
+## After M8: Web page and completion status
+
+**Tool:** Claude Code (cloud session). Commits are authored by Caleb Turris.
+
+**Prompts:**
+> it's not a website or anything?
+> can you make it like how my group project was?
+> i wanted it more like a calender with the assignemts on there. then left coulmn with the assignments in text. with a big plus sign on the more empty corners to add more assignments
+> and make the color pallete disco elysium coded
+> actually if you can replicate the UI of disco elysium in general that would be amazing
+> ok lets remove the big plus since we can just click a day to add an assignment. also lets rename the different assignment states just NOW for due day of. Soon for a few days away and then something nutral for a week away [...] remove the artsy qoutes. i liked the UI of disco. i dont want you to copy it's wirting.
+> also lets have the completed section remove any completed asignments after 24 hours. if it doesn't aready so we can savor completing it but dont have to remove it ourslefes
+> and lets have a late section only show up above upcoming when there is something late. but not show up if there's nothing late you know?
+> replcae yor memory with "Memory — "Good. The first step is admitting there's a problem...""
+> and then instead of "write it down" do "Remember It."
+> lets remove ", due Tuesday, Dec 8." since we have the amount of day remaining in the tital already.
+> in general
+> [...] the sub head for every assignment is upcoming [...] can we remove had to make it more minimal
+> ok remove now and soon indicators the brackets for when it is or was due seems like enough.
+> also remove "Every deadline has something to say" and "The desk is clear. [...]" i already asked no need for the text
+> im sorry remove what you added: "Click a day to add an assignment / 2 to do" just make it empty or som
+> can you make for the font of the brackets and waht's inside bigger. hard to read. also dont show the hours left for the completed assignemtns to clear.
+> you know the effect that happens when you reopen ot complete somthing. can we move it so it doens'ty block the calender like between the app name and the month
+> also can you add an option when making an assignment to have the class a drop down where you can choose to "Add New Class" that lets you type any class you want. or the rest of the drop down options would be classes you already added with the add new class option.
+> in the drop down menu when slecting clases can there be little pencil to the right of the class name to rename it. and then an option to just remove it like and x to the far right of the option
+> can you make it an option so when you click on the month on the top right you get a menu to selct any month and then for the year speratly and option to select a year from a drop down menu
+> i guess both can be a drop down if it's the best solution
+> is there a way to make it an app for my mac or som?
+> is there a way to give notifications to me?
+> (chose: Morning summary)
+> lastly as an optiional option under the date can we have a section that shows clickable buttons that are teh days of the week abbeviated that shows when the assinment your adding should repeat with a nother date selection option that shows when it showuld end. like a simple version of whwat outlook does
+> is there a way to make the window not trech the app when not full window?
+> i do want the caender to take up as much space as it can
+> also can we make it so that if we repopen an assignment but close it again within a few minutes id does NOT reseet the 24 hour timer to remove it from completed.
+
+**Response:**
+- **Web page.** Added a single page served by Express at `/`
+  (`public/index.html`):
+  - a month calendar with each assignment on its due date, colored by course;
+  - a left column listing assignments in text (Upcoming and Completed);
+  - a click on any day to add an assignment due that day.
+- **Style.** An original interface inspired by Disco Elysium: a dark
+  dialogue-style log, painterly colors, serif type and numbered options. No
+  game assets or writing are used.
+- **Revisions at the user's request.** A first version styled like the team
+  project was replaced by this one. A floating **+** button and flavor-text
+  lines were removed afterwards.
+- **Completion status.** So the app can track "open versus completed" as its
+  README describes, added `PATCH /assignments/:id` with `status` `open` or
+  `completed`, validated by a new `validateStatus` function. The handler reads
+  back the updated row and logs `assignment.status_changed`.
+- **Completed list clears after 24 hours.** Added a `completedAt` column.
+  `createDb` adds it to older databases and stamps rows that were already
+  completed with the upgrade time. `PATCH` sets it the first time an
+  assignment is completed and clears it on reopen. The page lists a
+  completed assignment for 24 hours, then drops it from the list. It stays on the calendar and in the database.
+- **Late section.** Past-due assignments are listed in their own Late
+  section above Upcoming. The section is hidden when nothing is late.
+- **Add box heading.** At the user's request, the add box opens with the
+  user-supplied line: MEMORY — "Good. The first step is admitting there's a
+  problem..." Its submit option reads "1. Remember It."
+- **Shorter entries.** List entries no longer repeat the due date; the
+  label shows the days remaining, and the calendar shows the date.
+- **No word labels.** Entries no longer carry status words (the earlier
+  Late/Now/Soon/Upcoming/Done labels). Each shows only a colored bracket:
+  days late (red), due today (orange), 1–3 days (ochre) or 4+ days (teal),
+  in larger bold type. Completed items show no bracket or countdown.
+- **No helper text.** Removed the header subtitle, the "N to do" summary
+  line and the empty-list messages; empty sections simply show nothing.
+- **Notices in the header.** "Task complete", "Reopened" and "Added"
+  notices now appear in the header between the title and the month, so
+  they never cover the calendar. On phones they briefly replace the title.
+- **Class dropdown.** The add box's Class field is a dropdown: "No class",
+  every class already used by an assignment (alphabetical), and "+ Add new
+  class", which shows a text box for a new class name. The last class used is
+  preselected next time. Classes come from existing assignments; there is no
+  separate class table.
+- **Rename and remove classes.** Replaced the native dropdown with a custom
+  list so each class can have a pencil (rename inline; Enter saves, Escape
+  cancels) and an × at the far right (remove, after a "Remove X from N
+  assignments?" confirmation). Added `PATCH /classes/:name` and
+  `DELETE /classes/:name`, which rename or clear the class on every
+  assignment that uses it. Removing a class never deletes assignments.
+  `validateClassName` checks new names (1–100 characters). New tests are in
+  `test/acceptance.classes.test.js`.
+- **Month and year picker.** Clicking the month name in the header opens a
+  menu: a Year dropdown (5 years either side of today, plus any year that
+  has assignments) and a 3×4 grid of months. Changing the year updates the
+  calendar right away; picking a month jumps there and closes the menu. A
+  click outside the menu only closes it, so it can't accidentally open the
+  add box. The months stay a one-click grid rather than a second dropdown.
+- **Mac app.** Added an app icon (`public/icon-512.png`,
+  `public/apple-touch-icon.png`) and a web app manifest, so Safari's "Add to
+  Dock" (or Chrome's "Install page as app") gives it its own window and
+  icon. Added `scripts/mac-app.sh` (`install`, `restart`, `status`,
+  `uninstall`), which registers a per-user launchd agent so the server runs
+  in the background and starts at login. The script was checked on Linux
+  with stand-ins for the macOS commands (the generated plist parses
+  correctly); it has not been run on a Mac by the assistant.
+- **Morning summary notification.** Added `src/notifier.js`. On macOS the
+  server posts one notification a day at 08:00 (`NOTIFY_TIME`), such as
+  "1 late · 2 due today · 3 this week", followed by the names of the late
+  and due-today assignments, or the next assignment if neither exists. It
+  skips days with nothing within a week. The last date sent is stored in a
+  new `app_setting` table, so it sends once a day even across restarts and
+  catches up at login. It uses `osascript` with the text passed as
+  arguments, never as script. `npm run notify:test` sends one immediately.
+  Tests are in `test/unit.notifier.test.js`; the macOS notification itself
+  was not run by the assistant.
+- **Repeating assignments.** Under the due date, the add box has an
+  optional Repeat row of weekday toggles (Sun–Sat). Selecting any shows an
+  Ends date, which defaults to 4 weeks after the due date. Saving calls the
+  new `POST /assignments/series`, which uses `validateRepeat` and
+  `repeatDates` to create one assignment per selected weekday from the due
+  date through the end date, in a single transaction. As in Outlook, the
+  series starts on the first selected weekday on or after the due date. It
+  is limited to a year and 200 assignments. Each occurrence is an ordinary
+  assignment, completed or late on its own. Tests are in
+  `test/acceptance.series.test.js`.
+- **Calendar fills the window.** A short-lived cap on day height was removed
+  at the user's request; the calendar always fills the available space.
+  Rows have an 80px minimum, and the calendar area scrolls in very short
+  windows.
+- **Reopen grace period.** Reopening remembers the completion time (new
+  internal columns `lastCompletedAt` and `reopenedAt`, added to older
+  databases by `createDb` and never sent to clients). Completing again
+  within 5 minutes restores the original `completedAt`, so the 24-hour
+  Completed timer is not reset. After longer, completing starts a fresh
+  timer. Two new tests are in `test/acceptance.status.test.js`.
+- **Checking.** Checked the page in headless Chromium at desktop and phone
+  widths: add, mark completed, and month view all worked, with no browser
+  errors.
+
+**Diff:**
+- **Added:** `public/index.html`, `public/manifest.webmanifest`, the two
+  icon PNGs, `scripts/mac-app.sh`, `src/notifier.js`,
+  `test/unit.notifier.test.js`, `test/acceptance.series.test.js`,
+  `test/acceptance.status.test.js`,
+  `test/unit.db.test.js`, `test/acceptance.classes.test.js`
+- **Modified:** `src/db.js` (`completedAt` column and upgrade),
+  `src/index.js` (static page, assignment `PATCH`, class routes),
+  `src/validation.js` (`validateStatus`, `validateClassName`), `test/unit.validation.test.js`
+  (two status tests), `README.md` (web page section and `PATCH` route)
+
+42/42 tests passing. This is beyond the M1–M8 milestones and was not
+submitted for any of them.
