@@ -106,6 +106,32 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
     res.status(201).json({ count: created.length, assignments: created });
   });
 
+  // Edit an assignment's title, class and due date.
+  app.put('/assignments/:id', (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(404).json({ error: 'assignment not found' });
+    }
+    const { title, course, dueDate } = req.body || {};
+    let validation = validateAssignmentInput({ title, dueDate });
+    if (validation.ok && course != null && (typeof course !== 'string' || course.length > 100)) {
+      validation = { ok: false, error: 'course must be text of at most 100 characters' };
+    }
+    if (!validation.ok) {
+      req.log.warn('assignment.validation_failed', { reason: validation.error });
+      return res.status(400).json({ error: validation.error });
+    }
+    const { changes } = db
+      .prepare('UPDATE assignment SET title = ?, course = ?, dueDate = ? WHERE id = ?')
+      .run(title, course || null, dueDate, id);
+    if (changes === 0) {
+      return res.status(404).json({ error: 'assignment not found' });
+    }
+    const updated = db.prepare('SELECT * FROM assignment WHERE id = ?').get(id);
+    req.log.info('assignment.updated', { assignmentId: id, dueDate });
+    res.json(publicAssignment(updated));
+  });
+
   app.get('/assignments', (req, res) => {
     const rows = db.prepare('SELECT * FROM assignment ORDER BY dueDate ASC').all();
     req.log.info('assignment.listed', { count: rows.length });

@@ -1,7 +1,7 @@
 // Morning summary notification: once a day, at or after NOTIFY_TIME (default
 // 08:00, local time), post a macOS notification such as
-// "1 late · 2 due today · 3 this week". Nothing is sent on days with nothing
-// late or due within a week. The last date sent is stored in the database,
+// "1 late · 2 due today · 3 this week". On days with nothing late or due
+// within a week, it sends a short congratulations instead. The last date sent is stored in the database,
 // so a Mac that was off at 8:00 still gets that day's summary at login.
 const { execFile } = require('node:child_process');
 
@@ -20,7 +20,7 @@ function plural(n, word) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
-// rows: assignments sorted by dueDate. Returns null when there is nothing to report.
+// rows: assignments sorted by dueDate.
 function buildSummary(rows, todayIso) {
   const late = [];
   const today = [];
@@ -32,7 +32,9 @@ function buildSummary(rows, todayIso) {
     else if (n === 0) today.push(row);
     else if (n <= 7) week.push({ ...row, days: n });
   }
-  if (!late.length && !today.length && !week.length) return null;
+  if (!late.length && !today.length && !week.length) {
+    return { title: 'Assignment Tracker', subtitle: 'All caught up!', body: 'Nothing late or due this week. Congratulations!' };
+  }
 
   const counts = [];
   if (late.length) counts.push(`${late.length} late`);
@@ -91,10 +93,6 @@ function writeLastSent(db, iso) {
 async function sendSummary({ db, logger, send, now = new Date() }) {
   const rows = db.prepare('SELECT * FROM assignment ORDER BY dueDate ASC').all();
   const summary = buildSummary(rows, localIsoDate(now));
-  if (!summary) {
-    logger.info('notification.skipped', { reason: 'nothing due within a week' });
-    return null;
-  }
   await send(summary);
   logger.info('notification.sent', { subtitle: summary.subtitle });
   return summary;
@@ -124,9 +122,7 @@ if (require.main === module) {
   const { createDb } = require('./db');
   const { createLogger } = require('./logger');
   const logger = createLogger();
-  sendSummary({ db: createDb(), logger, send: macNotify }).then((summary) => {
-    if (!summary) console.log('Nothing late or due within a week, so there is nothing to notify about.');
-  }).catch((err) => {
+  sendSummary({ db: createDb(), logger, send: macNotify }).catch((err) => {
     console.error('Could not send the notification:', err.message);
     process.exitCode = 1;
   });

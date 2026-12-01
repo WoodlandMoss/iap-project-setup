@@ -25,7 +25,14 @@ npm start
 
 Run `npm start` and open http://localhost:3000. The page is a month calendar
 with each assignment on its due date; click any day to add an assignment due
-that day. Click the month name in the header to jump to any month, with
+that day. Click any assignment, on the calendar or in the list, to edit it in
+the same box used for adding, filled in with its current details (picking
+repeat days while editing makes it the first of a new series). Completed assignments leave the calendar (reopening
+puts them back). Colors come from separate pools that never overlap: day counts use
+red (late), yellow (due within 3 days) and blue (4+ days), and completed
+assignments are fully green in the list (name and class); each class has its
+own color (10 distinct colors avoiding red, yellow, green, blue and orange,
+then generated ones, all muted in the Disco Elysium style), shown on its calendar chip and on the assignment name and class name in the list. The name and class share one bold font and color and both turn white on hover; actions such as "Mark it completed." are orange. Click the month name in the header to jump to any month, with
 the year chosen from its own dropdown. The add box has a Class dropdown listing every class already
 used, plus "+ Add new class" to type a new one. Each class has a pencil to
 rename it and an × to remove it; both apply to every assignment in that
@@ -62,7 +69,7 @@ While the app is running on a Mac, it posts one notification each morning at
 8:00, such as **"1 late · 2 due today · 3 this week"** followed by the names of
 the late and due-today assignments. If the Mac was off at 8:00, the summary
 is sent at the next start that day. Days with nothing late or due within a
-week get no notification. Run `npm run notify:test` to send today's summary
+week get a congratulations instead ("All caught up!"). Run `npm run notify:test` to send today's summary
 immediately; the first time, macOS may ask you to allow notifications (they
 appear as coming from Script Editor). Set `NOTIFY_TIME=07:30` to change the
 time or `NOTIFY=off` to turn it off.
@@ -75,6 +82,7 @@ time or `NOTIFY=off` to turn it off.
 - `PATCH /assignments/:id` — change `status` to `open` or `completed`; completing
   records `completedAt` (kept if already set), reopening clears it; completing
   again within 5 minutes of reopening restores the original `completedAt`
+- `PUT /assignments/:id` — edit `title`, `course` and `dueDate`
 - `POST /assignments/series` — create a repeating assignment: `title`, `course`,
   `dueDate`, and `repeat: { days: [0–6, Sunday = 0], until }`; up to 200
   assignments within a year, created all-or-nothing

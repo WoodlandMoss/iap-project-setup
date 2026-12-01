@@ -374,6 +374,23 @@ a GitHub-signed merge commit (`e4ec9df`).
 > is there a way to make the window not trech the app when not full window?
 > i do want the caender to take up as much space as it can
 > also can we make it so that if we repopen an assignment but close it again within a few minutes id does NOT reseet the 24 hour timer to remove it from completed.
+> i dont want all the commits to show
+> can we make it so that when you complete an assignment it removes it form the calender and if we re open it it reads it. i also would like an option to edit an assignment when you click on it from either the left listing of it or it's listing on the calender
+> can we make it so that every differnt class gets a diff color
+> atleast up to 10 different colors
+> can we make it so when we hover an assignment listing the left [...] it changes the color od the assignment name. also can the edit screen be the same one as the add assignment page just with the info added already
+> can we make the area that changes the color of the assignment just the name of the assignment and the class it is. right now it changes the color when hovering the complete option which should be it's own thing
+> [...] lets have the colors the days to the left of the assignmetn can be just yellow, red, green, and/or blue. lets have the colors the assignmetns can be in the calender it's own pool. make sure the assignments listing are the same as it's calender coding. and then the complete and reopen optiosn the orange it is already. make sure the pools of the different sections do not overlap
+> yea we can have the compelted assignmetns be the green from dsco
+> oh lets just make it green and not that purple
+> ok i wanted the font of the assignmetn name and the class to be the same. so that when you hover it turns white. no underline
+> also make the colors less bright member disco elysium
+> and no dot
+> it's ugly
+> the completed assignmetns should also have a hover to turn white thing
+> ok let me make it clear:  i want the name of assignment {ex "hw"} and the class anme ie circuits should be the same
+> can we make the notification for no assigments just be a congragulations or som
+> can we make the plus sign when hovering a date on the caldnder a bit more to the top right a alittle smaller
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -469,6 +486,36 @@ a GitHub-signed merge commit (`e4ec9df`).
   within 5 minutes restores the original `completedAt`, so the 24-hour
   Completed timer is not reset. After longer, completing starts a fresh
   timer. Two new tests are in `test/acceptance.status.test.js`.
+- **Edit, and completed items off the calendar.** Clicking an assignment on
+  the calendar or in the list opens the add box in edit mode ("Edit
+  assignment", "Save changes."; the repeat row is hidden). Saving calls the
+  new `PUT /assignments/:id`, which validates title, class and due date like
+  creation. (Later changed to reuse the add box exactly.) Completed assignments no longer appear on the calendar;
+  reopening puts them back.
+- **Hover and one shared box.** Only an entry's name and class are the edit
+  target: hovering them turns both orange (with a pointer), and clicking or
+  pressing Enter on them opens the edit box. The day-count bracket and the
+  complete/reopen option are separate and don't trigger it. Editing now uses the identical add box (same
+  heading, "Remember It.", Repeat row), filled in with the assignment's
+  details. Choosing repeat days while editing updates this assignment to the
+  first matching date and adds the rest via `POST /assignments/series`.
+- **Separate color pools.** Day-count brackets: red (late), yellow (due
+  today or within 3 days), blue (4+ days), and completed assignments are
+  fully green in the list (name and class name). Class colors:
+  teal, violet, magenta, pink, brown, tan, lavender, wine, slate, rosewood,
+  then generated purples and pinks, avoiding the status colors and orange.
+  List entries show the assignment name and class name both in the class color, matching the
+  calendar chip (the colored square and trailing period were removed). Actions and notices are orange. The MEMORY label uses the
+  text color. The name and class use the same bold font, and hovering
+  turns both white (no underline). All status, class and accent colors were
+  muted (less saturated) to fit the Disco Elysium look.
+- **A color per class.** Class colors are assigned in the order classes were
+  first used (the oldest assignment in each), from 10 clearly different hues
+  and then generated hues, so no two classes share a color. Adding a class
+  doesn't change others' colors, and renaming keeps the color. Calendar chips
+  show the color more strongly.
+- **Single commit.** At the user's request the branch was squashed to one
+  commit for the pull request.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
@@ -484,5 +531,5 @@ a GitHub-signed merge commit (`e4ec9df`).
   `src/validation.js` (`validateStatus`, `validateClassName`), `test/unit.validation.test.js`
   (two status tests), `README.md` (web page section and `PATCH` route)
 
-42/42 tests passing. This is beyond the M1–M8 milestones and was not
+43/43 tests passing. This is beyond the M1–M8 milestones and was not
 submitted for any of them.

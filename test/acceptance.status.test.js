@@ -162,3 +162,33 @@ test('completing again after more than 5 minutes reopened starts a fresh timer',
     server.close();
   }
 });
+
+test('editing an assignment updates its title, class and due date', async () => {
+  const { server, baseUrl } = startApp();
+
+  try {
+    const created = await create(baseUrl);
+    const put = (id, body) => fetch(`${baseUrl}/assignments/${id}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    const res = await put(created.id, { title: 'Lab 6 (revised)', course: null, dueDate: '2026-12-11' });
+    assert.strictEqual(res.status, 200);
+    const updated = await res.json();
+    assert.deepStrictEqual(
+      [updated.title, updated.course, updated.dueDate, updated.status],
+      ['Lab 6 (revised)', null, '2026-12-11', 'open']
+    );
+
+    assert.strictEqual((await put(created.id, { title: '', dueDate: '2026-12-11' })).status, 400);
+    assert.strictEqual((await put(created.id, { title: 'X', dueDate: '12/11/2026' })).status, 400);
+    assert.strictEqual((await put(999, { title: 'X', dueDate: '2026-12-11' })).status, 404);
+
+    const [row] = await (await fetch(`${baseUrl}/assignments`)).json();
+    assert.strictEqual(row.title, 'Lab 6 (revised)');
+  } finally {
+    server.close();
+  }
+});
