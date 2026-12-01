@@ -26,7 +26,9 @@ npm start
 Run `npm start` and open http://localhost:3000. The page is a month calendar
 with each assignment on its due date; click any day to add an assignment due
 that day. The add box has a Class dropdown listing every class already
-used, plus "+ Add new class" to type a new one. A column on the left lists every assignment in text, split into
+used, plus "+ Add new class" to type a new one. Each class has a pencil to
+rename it and an × to remove it; both apply to every assignment in that
+class, and removing a class never deletes assignments. A column on the left lists every assignment in text, split into
 Late, Upcoming and Completed, with an option to mark it completed or reopen
 it. The Late section appears only when something is past due.
 Completed assignments stay in the Completed list for 24 hours, then drop off
@@ -42,6 +44,9 @@ writing are used. The page uses the same JSON API below.
 - `GET /assignments` — list all assignments, soonest due date first
 - `PATCH /assignments/:id` — change `status` to `open` or `completed`; completing
   records `completedAt` (kept if already set), reopening clears it
+- `PATCH /classes/:name` — rename a class (`name`) on every assignment that uses it
+- `DELETE /classes/:name` — remove a class from every assignment that uses it
+  (the assignments are kept, with no class)
 
 Every response carries an `X-Request-Id` header (the caller's own, if it
 sent a valid one). 500 responses also include it in the body.

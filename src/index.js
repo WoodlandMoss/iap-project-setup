@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const { createDb } = require('./db');
-const { validateAssignmentInput, validateStatus } = require('./validation');
+const { validateAssignmentInput, validateStatus, validateClassName } = require('./validation');
 const { createLogger } = require('./logger');
 
 const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
@@ -98,6 +98,36 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
     const updated = db.prepare('SELECT * FROM assignment WHERE id = ?').get(id);
     req.log.info('assignment.status_changed', { assignmentId: id, status });
     res.json(updated);
+  });
+
+  // Classes are the distinct `course` values on assignments; there is no
+  // separate class table. Renaming or removing a class updates every
+  // assignment that uses it. Removing never deletes an assignment.
+  app.patch('/classes/:name', (req, res) => {
+    const from = req.params.name;
+    const { name } = req.body || {};
+    const validation = validateClassName(name);
+    if (!validation.ok) {
+      req.log.warn('class.validation_failed', { reason: validation.error });
+      return res.status(400).json({ error: validation.error });
+    }
+    const to = name.trim();
+    const { changes } = db.prepare('UPDATE assignment SET course = ? WHERE course = ?').run(to, from);
+    if (changes === 0) {
+      return res.status(404).json({ error: 'class not found' });
+    }
+    req.log.info('class.renamed', { from, to, assignments: changes });
+    res.json({ name: to, assignments: changes });
+  });
+
+  app.delete('/classes/:name', (req, res) => {
+    const name = req.params.name;
+    const { changes } = db.prepare('UPDATE assignment SET course = NULL WHERE course = ?').run(name);
+    if (changes === 0) {
+      return res.status(404).json({ error: 'class not found' });
+    }
+    req.log.info('class.removed', { name, assignments: changes });
+    res.json({ assignments: changes });
   });
 
   // Unhandled errors (e.g. SQLite failures) are logged with the requestId and

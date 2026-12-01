@@ -125,17 +125,52 @@
     width: min(480px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); color: var(--text);
     background: rgba(13, 13, 14, 0.97); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
   }
+  dialog[open] { overflow: visible; }
   dialog::backdrop { background: rgba(8, 7, 7, 0.7); }
   dialog form { padding: 24px; display: grid; gap: 14px; }
   .prompt { margin: 0; }
   label { display: grid; gap: 6px; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-  input, select {
+  input {
     background: transparent; color: var(--text); border: 0; border-bottom: 1px solid var(--line);
     padding: 8px 2px; font: 16px var(--serif); color-scheme: dark; letter-spacing: 0; text-transform: none;
   }
-  select { cursor: pointer; }
-  select option { background: var(--panel); color: var(--text); }
-  input:focus, select:focus { outline: none; border-bottom-color: var(--accent); }
+  .field { display: grid; gap: 6px; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  .picker { position: relative; letter-spacing: 0; text-transform: none; }
+  .picker-button {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    background: transparent; border: 0; border-bottom: 1px solid var(--line);
+    padding: 8px 2px; font: 16px var(--serif); color: var(--text); cursor: pointer; text-align: left;
+  }
+  .picker-button:focus-visible, .picker-button[aria-expanded="true"] { outline: none; border-bottom-color: var(--accent); }
+  .caret { color: var(--muted); font-size: 13px; }
+  .picker-list {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 10;
+    margin: 0; padding: 4px; list-style: none; max-height: 260px; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+  }
+  .picker-list li {
+    display: flex; align-items: center; gap: 4px; padding: 0 4px; min-height: 38px;
+    font: 15px var(--serif); color: var(--text); cursor: pointer;
+  }
+  .picker-list li:hover, .picker-list li.selected { background: var(--panel-2); }
+  .picker-list li.selected .pick { color: var(--accent); }
+  .picker-list li.add .pick { color: var(--accent); }
+  .picker-list .pick { background: none; border: 0; padding: 8px 4px; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+  .picker-list .spacer { flex: 1; }
+  .picker-list .icon {
+    background: none; border: 0; cursor: pointer; color: var(--faint);
+    width: 30px; height: 30px; display: grid; place-items: center; font-size: 16px; line-height: 1;
+  }
+  .picker-list .icon:hover, .picker-list .icon:focus-visible { color: var(--text); background: var(--bg); outline: none; }
+  .picker-list .icon.remove:hover, .picker-list .icon.remove:focus-visible { color: var(--red); }
+  .picker-list li.editing, .picker-list li.confirming { cursor: default; background: var(--panel-2); }
+  .picker-list li.editing input { flex: 1; padding: 6px 2px; font-size: 15px; }
+  .picker-list .confirm-text { flex: 1; font-size: 14px; color: var(--muted); padding: 6px 4px; }
+  .picker-list .confirm-text strong { color: var(--text); }
+  .picker-list .text-btn { background: none; border: 0; cursor: pointer; font: 14px var(--serif); padding: 6px 8px; color: var(--accent); }
+  .picker-list .text-btn.danger { color: var(--red); }
+  .picker-list .text-btn:hover { color: #fff2df; }
+  input:focus { outline: none; border-bottom-color: var(--accent); }
   input::placeholder { color: var(--faint); font-style: italic; }
   .error { color: var(--red); min-height: 20px; font-size: 14px; }
   .choices { display: grid; gap: 4px; }
@@ -206,9 +241,16 @@
   <form id="add-form" novalidate>
     <p class="prompt"><span class="voice" style="color: var(--teal)">Memory</span> — "Good. The first step is admitting there's a problem..."</p>
     <label>Title <input name="title" maxlength="200" placeholder="Read chapter 7" autocomplete="off"></label>
-    <label>Class
-      <select name="classChoice"></select>
-    </label>
+    <div class="field">
+      <span id="class-label">Class</span>
+      <input type="hidden" name="classChoice">
+      <div class="picker">
+        <button type="button" class="picker-button" id="picker-button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="class-label picker-value">
+          <span id="picker-value">No class</span><span class="caret" aria-hidden="true">▾</span>
+        </button>
+        <ul class="picker-list" id="picker-list" role="listbox" aria-labelledby="class-label" hidden></ul>
+      </div>
+    </div>
     <label id="new-class-label" hidden>New class <input name="newClass" maxlength="100" placeholder="EECE 4081" autocomplete="off"></label>
     <label>Due date <input name="dueDate" type="date"></label>
     <div class="error" id="form-error" role="alert"></div>
@@ -383,17 +425,30 @@
   const NO_CLASS = '';
   const NEW_CLASS = '__new__';
 
-  // The class dropdown lists every class already used, plus "Add new class".
-  function fillClassChoices() {
-    const select = $('add-form').classChoice;
-    const classes = [...new Set(state.assignments.map((a) => a.course).filter(Boolean))]
+  // Class picker: "No class", every class already used, and "+ Add new class".
+  // Each class has a pencil to rename it and an x to remove it. Renaming or
+  // removing updates every assignment in that class; removing never deletes
+  // assignments, it leaves them with no class.
+  function classNames() {
+    return [...new Set(state.assignments.map((a) => a.course).filter(Boolean))]
       .sort((x, y) => x.localeCompare(y));
-    const options = [new Option('No class', NO_CLASS)];
-    classes.forEach((c) => options.push(new Option(c, c)));
-    options.push(new Option('+ Add new class', NEW_CLASS));
-    select.replaceChildren(...options);
-    select.value = state.lastClass && classes.includes(state.lastClass) ? state.lastClass : NO_CLASS;
+  }
+
+  function classCount(name) {
+    return state.assignments.filter((a) => a.course === name).length;
+  }
+
+  function chooseClass(value) {
+    const form = $('add-form');
+    form.classChoice.value = value;
+    $('picker-value').textContent = value === NEW_CLASS ? '+ Add new class' : value || 'No class';
     showNewClass();
+  }
+
+  function fillClassChoices() {
+    const classes = classNames();
+    chooseClass(state.lastClass && classes.includes(state.lastClass) ? state.lastClass : NO_CLASS);
+    closePicker();
   }
 
   function showNewClass() {
@@ -401,6 +456,117 @@
     const adding = form.classChoice.value === NEW_CLASS;
     $('new-class-label').hidden = !adding;
     if (adding) form.newClass.focus();
+  }
+
+  function openPicker() {
+    renderPicker();
+    $('picker-list').hidden = false;
+    $('picker-button').setAttribute('aria-expanded', 'true');
+  }
+
+  function closePicker() {
+    $('picker-list').hidden = true;
+    $('picker-button').setAttribute('aria-expanded', 'false');
+  }
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    Object.assign(node, props);
+    node.append(...children);
+    return node;
+  }
+
+  function optionRow(value, label, extraClass = '') {
+    const current = $('add-form').classChoice.value;
+    const li = el('li', { className: extraClass + (current === value ? ' selected' : '') });
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', String(current === value));
+    li.append(el('button', { type: 'button', className: 'pick', textContent: label }));
+    li.addEventListener('click', () => {
+      if (li.classList.contains('editing') || li.classList.contains('confirming')) return;
+      chooseClass(value);
+      closePicker();
+    });
+    return li;
+  }
+
+  function renderPicker() {
+    const rows = [optionRow(NO_CLASS, 'No class')];
+    for (const name of classNames()) {
+      const li = optionRow(name, name);
+      const edit = el('button', { type: 'button', className: 'icon edit', textContent: '✎', title: 'Rename' });
+      edit.setAttribute('aria-label', `Rename ${name}`);
+      edit.addEventListener('click', (e) => { e.stopPropagation(); startRename(li, name); });
+      const remove = el('button', { type: 'button', className: 'icon remove', textContent: '×', title: 'Remove' });
+      remove.setAttribute('aria-label', `Remove ${name}`);
+      remove.addEventListener('click', (e) => { e.stopPropagation(); startRemove(li, name); });
+      li.append(edit, el('span', { className: 'spacer' }), remove);
+      rows.push(li);
+    }
+    rows.push(optionRow(NEW_CLASS, '+ Add new class', 'add'));
+    $('picker-list').replaceChildren(...rows);
+  }
+
+  function startRename(li, name) {
+    li.className = 'editing';
+    const input = el('input', { value: name, maxLength: 100 });
+    input.setAttribute('aria-label', `New name for ${name}`);
+    const save = el('button', { type: 'button', className: 'text-btn', textContent: 'Save' });
+    const cancel = el('button', { type: 'button', className: 'text-btn', textContent: 'Cancel' });
+    li.replaceChildren(input, save, cancel);
+    li.onclick = (e) => e.stopPropagation();
+    const commit = () => renameClass(name, input.value.trim());
+    save.addEventListener('click', commit);
+    cancel.addEventListener('click', renderPicker);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); commit(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); renderPicker(); }
+    });
+    input.focus();
+    input.select();
+  }
+
+  function startRemove(li, name) {
+    const n = classCount(name);
+    li.className = 'confirming';
+    const text = el('span', { className: 'confirm-text' }, 'Remove ', el('strong', { textContent: name }),
+      ` from ${n} assignment${n === 1 ? '' : 's'}?`);
+    const yes = el('button', { type: 'button', className: 'text-btn danger', textContent: 'Remove' });
+    const no = el('button', { type: 'button', className: 'text-btn', textContent: 'Keep' });
+    li.replaceChildren(text, yes, no);
+    li.onclick = (e) => e.stopPropagation();
+    yes.addEventListener('click', () => removeClass(name));
+    no.addEventListener('click', renderPicker);
+    no.focus();
+  }
+
+  async function renameClass(from, to) {
+    if (!to || to === from) { renderPicker(); return; }
+    try {
+      await api('PATCH', '/classes/' + encodeURIComponent(from), { name: to });
+      if (state.lastClass === from) state.lastClass = to;
+      const selected = $('add-form').classChoice.value === from;
+      await load();
+      if (selected) chooseClass(to);
+      renderPicker();
+      toast('Renamed', `${from} → ${to}`, 'var(--accent)');
+    } catch (err) {
+      toast('Failed', err.message, 'var(--red)');
+    }
+  }
+
+  async function removeClass(name) {
+    try {
+      await api('DELETE', '/classes/' + encodeURIComponent(name));
+      if (state.lastClass === name) state.lastClass = '';
+      const selected = $('add-form').classChoice.value === name;
+      await load();
+      if (selected) chooseClass(NO_CLASS);
+      renderPicker();
+      toast('Class removed', name, 'var(--ochre)');
+    } catch (err) {
+      toast('Failed', err.message, 'var(--red)');
+    }
   }
 
   function openDialog(date) {
@@ -491,7 +657,16 @@
   });
 
   $('cancel').addEventListener('click', () => $('dialog').close());
-  $('add-form').classChoice.addEventListener('change', showNewClass);
+  $('picker-button').addEventListener('click', () => {
+    if ($('picker-list').hidden) openPicker(); else closePicker();
+  });
+  // Close the class list on an outside click, or on Escape without closing the dialog.
+  $('dialog').addEventListener('click', (e) => {
+    if (!e.target.closest('.picker')) closePicker();
+  });
+  $('dialog').addEventListener('cancel', (e) => {
+    if (!$('picker-list').hidden) { e.preventDefault(); closePicker(); $('picker-button').focus(); }
+  });
   $('prev').addEventListener('click', () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() - 1, 1); renderCalendar(); });
   $('next').addEventListener('click', () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1); renderCalendar(); });
   $('today').addEventListener('click', () => { state.month = firstOfMonth(new Date()); renderCalendar(); });

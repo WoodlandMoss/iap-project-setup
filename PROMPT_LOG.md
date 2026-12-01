@@ -364,6 +364,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > can you make for the font of the brackets and waht's inside bigger. hard to read. also dont show the hours left for the completed assignemtns to clear.
 > you know the effect that happens when you reopen ot complete somthing. can we move it so it doens'ty block the calender like between the app name and the month
 > also can you add an option when making an assignment to have the class a drop down where you can choose to "Add New Class" that lets you type any class you want. or the rest of the drop down options would be classes you already added with the add new class option.
+> in the drop down menu when slecting clases can there be little pencil to the right of the class name to rename it. and then an option to just remove it like and x to the far right of the option
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -407,17 +408,25 @@ a GitHub-signed merge commit (`e4ec9df`).
   class", which shows a text box for a new class name. The last class used is
   preselected next time. Classes come from existing assignments; there is no
   separate class table.
+- **Rename and remove classes.** Replaced the native dropdown with a custom
+  list so each class can have a pencil (rename inline; Enter saves, Escape
+  cancels) and an × at the far right (remove, after a "Remove X from N
+  assignments?" confirmation). Added `PATCH /classes/:name` and
+  `DELETE /classes/:name`, which rename or clear the class on every
+  assignment that uses it. Removing a class never deletes assignments.
+  `validateClassName` checks new names (1–100 characters). New tests are in
+  `test/acceptance.classes.test.js`.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
 
 **Diff:**
 - **Added:** `public/index.html`, `test/acceptance.status.test.js`,
-  `test/unit.db.test.js`
+  `test/unit.db.test.js`, `test/acceptance.classes.test.js`
 - **Modified:** `src/db.js` (`completedAt` column and upgrade),
-  `src/index.js` (static page, `PATCH` route),
-  `src/validation.js` (`validateStatus`), `test/unit.validation.test.js`
+  `src/index.js` (static page, assignment `PATCH`, class routes),
+  `src/validation.js` (`validateStatus`, `validateClassName`), `test/unit.validation.test.js`
   (two status tests), `README.md` (web page section and `PATCH` route)
 
-28/28 tests passing. This is beyond the M1–M8 milestones and was not
+32/32 tests passing. This is beyond the M1–M8 milestones and was not
 submitted for any of them.

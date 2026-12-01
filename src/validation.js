@@ -23,4 +23,11 @@ function validateStatus(status) {
   return { ok: true };
 }
 
-module.exports = { isValidDate, validateAssignmentInput, validateStatus, STATUSES };
+function validateClassName(name) {
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
+    return { ok: false, error: 'class name must be 1 to 100 characters' };
+  }
+  return { ok: true };
+}
+
+module.exports = { isValidDate, validateAssignmentInput, validateStatus, validateClassName, STATUSES };
