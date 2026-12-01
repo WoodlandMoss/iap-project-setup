@@ -356,6 +356,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > replcae yor memory with "Memory — "Good. The first step is admitting there's a problem...""
 > and then instead of "write it down" do "Remember It."
 > lets remove ", due Tuesday, Dec 8." since we have the amount of day remaining in the tital already.
+> in general
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -385,8 +386,8 @@ a GitHub-signed merge commit (`e4ec9df`).
 - **Add box heading.** At the user's request, the add box opens with the
   user-supplied line: MEMORY — "Good. The first step is admitting there's a
   problem..." Its submit option reads "1. Remember It."
-- **Shorter entries.** Open entries no longer repeat the due date, since
-  the label shows the days remaining. Completed entries keep it.
+- **Shorter entries.** List entries no longer repeat the due date; the
+  label shows the days remaining, and the calendar shows the date.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
