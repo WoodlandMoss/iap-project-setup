@@ -368,6 +368,8 @@ a GitHub-signed merge commit (`e4ec9df`).
 > can you make it an option so when you click on the month on the top right you get a menu to selct any month and then for the year speratly and option to select a year from a drop down menu
 > i guess both can be a drop down if it's the best solution
 > is there a way to make it an app for my mac or som?
+> is there a way to give notifications to me?
+> (chose: Morning summary)
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -433,18 +435,29 @@ a GitHub-signed merge commit (`e4ec9df`).
   in the background and starts at login. The script was checked on Linux
   with stand-ins for the macOS commands (the generated plist parses
   correctly); it has not been run on a Mac by the assistant.
+- **Morning summary notification.** Added `src/notifier.js`. On macOS the
+  server posts one notification a day at 08:00 (`NOTIFY_TIME`), such as
+  "1 late · 2 due today · 3 this week", followed by the names of the late
+  and due-today assignments, or the next assignment if neither exists. It
+  skips days with nothing within a week. The last date sent is stored in a
+  new `app_setting` table, so it sends once a day even across restarts and
+  catches up at login. It uses `osascript` with the text passed as
+  arguments, never as script. `npm run notify:test` sends one immediately.
+  Tests are in `test/unit.notifier.test.js`; the macOS notification itself
+  was not run by the assistant.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
 
 **Diff:**
 - **Added:** `public/index.html`, `public/manifest.webmanifest`, the two
-  icon PNGs, `scripts/mac-app.sh`, `test/acceptance.status.test.js`,
+  icon PNGs, `scripts/mac-app.sh`, `src/notifier.js`,
+  `test/unit.notifier.test.js`, `test/acceptance.status.test.js`,
   `test/unit.db.test.js`, `test/acceptance.classes.test.js`
 - **Modified:** `src/db.js` (`completedAt` column and upgrade),
   `src/index.js` (static page, assignment `PATCH`, class routes),
   `src/validation.js` (`validateStatus`, `validateClassName`), `test/unit.validation.test.js`
   (two status tests), `README.md` (web page section and `PATCH` route)
 
-32/32 tests passing. This is beyond the M1–M8 milestones and was not
+37/37 tests passing. This is beyond the M1–M8 milestones and was not
 submitted for any of them.

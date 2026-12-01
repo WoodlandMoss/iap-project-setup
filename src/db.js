@@ -21,6 +21,7 @@ function createDb(path = process.env.DB_PATH || 'data.sqlite') {
     db.prepare("UPDATE assignment SET completedAt = ? WHERE status = 'completed'")
       .run(new Date().toISOString());
   }
+  db.exec('CREATE TABLE IF NOT EXISTS app_setting (key TEXT PRIMARY KEY, value TEXT)');
   return db;
 }
 

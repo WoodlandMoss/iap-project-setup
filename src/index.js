@@ -149,11 +149,18 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
 
 if (require.main === module) {
   const logger = createLogger();
-  const app = createApp(createDb(), { logger });
+  const db = createDb();
+  const app = createApp(db, { logger });
   const port = process.env.PORT || 3000;
   app.listen(port, () => {
     logger.info('server.started', { port: Number(port), dbPath: process.env.DB_PATH || 'data.sqlite' });
   });
+  // Morning summary notifications (macOS only). NOTIFY=off disables them;
+  // NOTIFY_TIME sets the time (24-hour HH:MM, default 08:00).
+  if (process.platform === 'darwin' && process.env.NOTIFY !== 'off') {
+    const { startMorningSummary } = require('./notifier');
+    startMorningSummary({ db, logger, time: process.env.NOTIFY_TIME || '08:00' });
+  }
 }
 
 module.exports = { createApp };

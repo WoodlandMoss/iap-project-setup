@@ -51,6 +51,17 @@ writing are used. The page uses the same JSON API below.
 
 The data stays in `data.sqlite` in this folder; uninstalling never deletes it.
 
+## Morning summary notification (macOS)
+
+While the app is running on a Mac, it posts one notification each morning at
+8:00, such as **"1 late · 2 due today · 3 this week"** followed by the names of
+the late and due-today assignments. If the Mac was off at 8:00, the summary
+is sent at the next start that day. Days with nothing late or due within a
+week get no notification. Run `npm run notify:test` to send today's summary
+immediately; the first time, macOS may ask you to allow notifications (they
+appear as coming from Script Editor). Set `NOTIFY_TIME=07:30` to change the
+time or `NOTIFY=off` to turn it off.
+
 ## API
 
 - `GET /health` — liveness check
