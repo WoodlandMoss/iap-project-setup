@@ -350,19 +350,21 @@ a GitHub-signed merge commit (`e4ec9df`).
 > i wanted it more like a calender with the assignemts on there. then left coulmn with the assignments in text. with a big plus sign on the more empty corners to add more assignments
 > and make the color pallete disco elysium coded
 > actually if you can replicate the UI of disco elysium in general that would be amazing
+> ok lets remove the big plus since we can just click a day to add an assignment. also lets rename the different assignment states just NOW for due day of. Soon for a few days away and then something nutral for a week away [...] remove the artsy qoutes. i liked the UI of disco. i dont want you to copy it's wirting.
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
   (`public/index.html`):
   - a month calendar with each assignment on its due date, colored by course;
   - a left column listing assignments in text (Upcoming and Completed);
-  - a large **+** button in the bottom-right corner, plus a click on any day,
-    to add an assignment.
+  - a click on any day to add an assignment due that day.
 - **Style.** An original interface inspired by Disco Elysium: a dark
-  dialogue-style log, painterly colors, serif type, numbered options, and an
-  inner "voice" per assignment chosen by how close its due date is. No game
-  assets or text are used. A first version styled like the team project was
-  replaced by this one at the user's request.
+  dialogue-style log, painterly colors, serif type and numbered options. No
+  game assets or writing are used. Each open assignment has a plain status
+  label: Late, Now (due today), Soon (1–3 days) or Upcoming (4+ days).
+- **Revisions at the user's request.** A first version styled like the team
+  project was replaced by this one. A floating **+** button and flavor-text
+  lines were removed afterwards.
 - **Completion status.** So the app can track "open versus completed" as its
   README describes, added `PATCH /assignments/:id` with `status` `open` or
   `completed`, validated by a new `validateStatus` function. The handler reads

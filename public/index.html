@@ -6,9 +6,9 @@
 <title>Assignment Tracker</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23dd6a2f'/%3E%3Cpath d='M16 7v18M7 16h18' stroke='%231c0f07' stroke-width='3'/%3E%3C/svg%3E">
 <style>
-  /* Look inspired by Disco Elysium's interface: a black dialogue log, painterly
-     colours, serif type, uppercase "voices" and numbered options. Original
-     artwork-free implementation; no game assets are used. */
+  /* Look inspired by Disco Elysium's interface: a black dialogue-style log,
+     painterly colours, serif type, uppercase labels and numbered options.
+     Original implementation; no game assets or writing are used. */
   :root {
     --ink: #0d0d0e;
     --bg: #161515;
@@ -61,9 +61,9 @@
   /* Left: the dialogue log */
   aside {
     background: linear-gradient(180deg, rgba(13, 13, 14, 0.96), rgba(13, 13, 14, 0.9));
-    border-right: 1px solid var(--line); overflow-y: auto; padding: 22px 22px 110px;
+    border-right: 1px solid var(--line); overflow-y: auto; padding: 22px;
   }
-  .scene { color: var(--muted); font-style: italic; font-size: 14px; margin: 0 0 18px; }
+  .scene { color: var(--muted); font-size: 13px; letter-spacing: 0.08em; margin: 0 0 18px; }
   .section {
     margin: 22px 0 12px; font-size: 12px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--faint);
     display: flex; align-items: center; gap: 10px;
@@ -117,17 +117,6 @@
   .chip.late { box-shadow: inset 0 0 0 1px var(--red); }
   .more { font-size: 11px; color: var(--muted); padding-left: 4px; }
 
-  /* Big plus in the corner */
-  .fab {
-    position: fixed; right: 30px; bottom: 30px; z-index: 5;
-    width: 74px; height: 74px; border: 2px solid var(--accent); background: var(--accent); color: var(--accent-ink);
-    font: 400 52px/1 var(--serif); cursor: pointer; display: grid; place-items: center;
-    box-shadow: 0 0 0 6px rgba(13, 13, 14, 0.7), 0 18px 40px rgba(0, 0, 0, 0.6);
-    transition: transform 0.12s, background 0.12s;
-  }
-  .fab:hover { background: #ec7a3c; transform: translateY(-2px); }
-  .fab:focus-visible { outline: 2px solid var(--text); outline-offset: 6px; }
-
   /* Add dialog, styled as a dialogue exchange */
   dialog {
     width: min(480px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); color: var(--text);
@@ -162,20 +151,18 @@
     .layout { display: flex; flex-direction: column; }
     main { display: block; }
     .grid { box-shadow: none; }
-    aside { order: 2; border-right: 0; border-top: 1px solid var(--line); padding: 18px 18px 120px; }
+    aside { order: 2; border-right: 0; border-top: 1px solid var(--line); padding: 18px; }
     main { order: 1; padding: 12px; }
     .grid { grid-auto-rows: minmax(58px, auto); }
     .chip { font-size: 0; padding: 0; height: 6px; border-left: 0; background: var(--chip); }
-    .day .add-hint { display: none; }
     .weekdays div { padding: 0 2px 6px; text-align: center; letter-spacing: 0.08em; }
     .switcher .month { min-width: 140px; font-size: 13px; }
-    .fab { width: 62px; height: 62px; right: 18px; bottom: 18px; font-size: 44px; }
   }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Assignment Tracker<em>Every deadline has something to say.</em></div>
+  <div class="brand">Assignment Tracker<em>Click a day to add an assignment</em></div>
   <div class="switcher" aria-label="Month">
     <button id="prev" aria-label="Previous month">‹</button>
     <div class="month" id="month-label" aria-live="polite"></div>
@@ -187,7 +174,7 @@
 <div class="layout">
   <aside aria-label="Assignments">
     <p class="scene" id="scene"></p>
-    <div class="section">Upcoming</div>
+    <div class="section">To do</div>
     <ol class="log" id="log-open"></ol>
     <div class="section">Completed</div>
     <ol class="log" id="log-done"></ol>
@@ -201,18 +188,16 @@
   </main>
 </div>
 
-<button class="fab" id="fab" aria-label="Add assignment" title="Add assignment">+</button>
-
 <dialog id="dialog">
   <form id="add-form" novalidate>
-    <p class="prompt"><span class="voice" style="color: var(--teal)">Memory</span> — Something else is due. Write it down before it slips away.</p>
+    <p class="prompt voice" style="color: var(--accent)">New assignment</p>
     <label>Title <input name="title" maxlength="200" placeholder="Read chapter 7" autocomplete="off"></label>
     <label>Course <input name="course" maxlength="100" placeholder="EECE 4081 (optional)" autocomplete="off"></label>
     <label>Due date <input name="dueDate" type="date"></label>
     <div class="error" id="form-error" role="alert"></div>
     <div class="choices">
-      <button class="option" type="submit"><span class="num">1.</span> Write it down.</button>
-      <button class="option" type="button" id="cancel"><span class="num">2.</span> Not now.</button>
+      <button class="option" type="submit"><span class="num">1.</span> Add assignment.</button>
+      <button class="option" type="button" id="cancel"><span class="num">2.</span> Cancel.</button>
     </div>
   </form>
 </dialog>
@@ -242,43 +227,32 @@
     return PALETTE[h % PALETTE.length];
   }
 
-  // Each assignment "speaks" through an inner voice chosen by how close it is.
-  function voiceFor(a) {
+  // Status label by how close the due date is.
+  function statusFor(a) {
     const n = daysUntil(a.dueDate);
     const plural = (k) => (k === 1 ? '' : 's');
-    if (a.status === 'completed') {
-      return { name: 'Relief', color: 'var(--sage)', line: 'Done. The weight lifts, for now.' };
-    }
-    if (n < 0) {
-      return { name: 'Deadline', color: 'var(--red)', check: `[${-n} day${plural(-n)} late]`,
-        line: 'It is already late. It is still waiting for you.' };
-    }
-    if (n === 0) {
-      return { name: 'Urgency', color: 'var(--accent)', check: '[Due today]', line: 'Today. It has to be today.' };
-    }
-    if (n <= 7) {
-      return { name: 'Foresight', color: 'var(--ochre)', check: `[${n} day${plural(n)}]`,
-        line: 'Closer than it looks. Start now and it stays small.' };
-    }
-    return { name: 'Patience', color: 'var(--teal)', check: `[${n} days]`,
-      line: 'Plenty of time. That is what you said last time.' };
+    if (a.status === 'completed') return { name: 'Done', color: 'var(--sage)' };
+    if (n < 0) return { name: 'Late', color: 'var(--red)', check: `[${-n} day${plural(-n)} late]` };
+    if (n === 0) return { name: 'Now', color: 'var(--accent)', check: '[Due today]' };
+    if (n <= 3) return { name: 'Soon', color: 'var(--ochre)', check: `[${n} day${plural(n)}]` };
+    return { name: 'Upcoming', color: 'var(--teal)', check: `[${n} days]` };
   }
 
   function sceneText(open) {
+    if (!open.length) return 'Nothing to do. Click a day on the calendar to add an assignment.';
     const late = open.filter((a) => daysUntil(a.dueDate) < 0).length;
-    const soon = open.filter((a) => { const n = daysUntil(a.dueDate); return n >= 0 && n <= 7; }).length;
-    if (!open.length) return 'The desk is clear. Somewhere, a syllabus is plotting. Press + to add an assignment.';
-    const parts = [`${open.length} assignment${open.length === 1 ? '' : 's'} on the desk`];
-    if (late) parts.push(`${late} already late`);
-    if (soon) parts.push(`${soon} due this week`);
-    return parts.join(', ') + '.';
+    const week = open.filter((a) => { const n = daysUntil(a.dueDate); return n >= 0 && n <= 7; }).length;
+    const parts = [`${open.length} to do`];
+    if (late) parts.push(`${late} late`);
+    if (week) parts.push(`${week} due this week`);
+    return parts.join(' · ');
   }
 
   function renderLog() {
     const open = state.assignments.filter((a) => a.status !== 'completed');
     const done = state.assignments.filter((a) => a.status === 'completed').reverse();
     $('scene').textContent = sceneText(open);
-    fillLog('log-open', open, 'Nothing pending.');
+    fillLog('log-open', open, 'Nothing to do.');
     fillLog('log-done', done, 'Nothing finished yet.');
   }
 
@@ -295,7 +269,7 @@
   }
 
   function entry(a, number) {
-    const v = voiceFor(a);
+    const v = statusFor(a);
     const li = document.createElement('li');
     li.className = 'entry' + (a.status === 'completed' ? ' done' : '');
     li.id = 'entry-' + a.id;
@@ -318,7 +292,7 @@
     title.textContent = a.title;
     p.append(title);
     const course = a.course ? ` (${a.course})` : '';
-    p.append(document.createTextNode(`${course}, due ${shortDate(a.dueDate)}. ${v.line}`));
+    p.append(document.createTextNode(`${course}, due ${shortDate(a.dueDate)}.`));
 
     const option = document.createElement('button');
     option.className = 'option';
@@ -459,14 +433,14 @@
     const course = form.course.value.trim();
     const dueDate = form.dueDate.value;
     if (!title || !dueDate) {
-      $('form-error').textContent = 'It needs a title and a due date.';
+      $('form-error').textContent = 'Enter a title and a due date.';
       return;
     }
     try {
       await api('POST', '/assignments', { title, course: course || undefined, dueDate });
       $('dialog').close();
       state.month = firstOfMonth(parse(dueDate));
-      toast('Written down', title, 'var(--accent)');
+      toast('Added', title, 'var(--accent)');
       await load();
     } catch (err) {
       $('form-error').textContent = err.message;
@@ -474,7 +448,6 @@
   });
 
   $('cancel').addEventListener('click', () => $('dialog').close());
-  $('fab').addEventListener('click', () => openDialog());
   $('prev').addEventListener('click', () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() - 1, 1); renderCalendar(); });
   $('next').addEventListener('click', () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1); renderCalendar(); });
   $('today').addEventListener('click', () => { state.month = firstOfMonth(new Date()); renderCalendar(); });
