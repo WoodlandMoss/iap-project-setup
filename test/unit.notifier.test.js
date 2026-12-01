@@ -25,8 +25,10 @@ test('summary names the next assignment when nothing is late or due today', () =
   assert.strictEqual(s.body, 'Next: Final exam review in 7 days');
 });
 
-test('no summary when nothing is late or due within a week', () => {
-  assert.strictEqual(buildSummary([row('Poster', '2026-12-20'), row('Old', '2026-11-01', 'completed')], '2026-12-01'), null);
+test('congratulations when nothing is late or due within a week', () => {
+  const s = buildSummary([row('Poster', '2026-12-20'), row('Old', '2026-11-01', 'completed')], '2026-12-01');
+  assert.strictEqual(s.subtitle, 'All caught up!');
+  assert.match(s.body, /Congratulations/);
 });
 
 test('sends once a day, at or after the chosen time', () => {

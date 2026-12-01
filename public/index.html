@@ -22,13 +22,13 @@
     --text: #e9dfc9;
     --muted: #a3967f;
     --faint: #685e51;
-    --accent: #dd6a2f;
+    --accent: #c8642e;
     --accent-ink: #1c0f07;
-    --teal: #6fa39a;
-    --ochre: #d9a441;
-    --red: #c9473b;
-    --violet: #8f73b0;
-    --sage: #93a66b;
+    /* Status pool: red (late), yellow (soon), blue (later), green (completed). */
+    --red: #a8463b;
+    --yellow: #c4a24e;
+    --blue: #5c7ea6;
+    --green: #7f9963;
     --serif: "Libre Baskerville", Baskerville, Georgia, "Times New Roman", serif;
   }
   * { box-sizing: border-box; }
@@ -104,8 +104,14 @@
   .entry p { margin: 0; }
   .voice { font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
   .voice-check { font-size: 15px; font-weight: 700; letter-spacing: 0.02em; }
-  .line-title { color: var(--text); font-weight: 700; }
-  .entry.done .line-title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+  .line-title, .line-class { color: var(--text); font-weight: 700; transition: color 0.12s; }
+  .entry-link { cursor: pointer; }
+  .entry-link:focus-visible { outline: none; }
+  .entry.done .line-class { color: var(--green) !important; }
+  .entry.done .line-title { color: var(--green) !important; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--green) 60%, transparent); }
+  /* Hover: the name and class both turn white (after the rules above so it wins). */
+  .entry-link:hover .line-title, .entry-link:focus-visible .line-title,
+  .entry-link:hover .line-class, .entry-link:focus-visible .line-class { color: #ffffff !important; }
   .entry.flash { animation: flash 1.4s ease; }
   @keyframes flash { 0%, 60% { background: rgba(221, 106, 47, 0.12); } 100% { background: transparent; } }
   .option {
@@ -135,14 +141,14 @@
   .day .num { font-size: 13px; color: var(--muted); }
   .day.today { box-shadow: inset 0 0 0 2px var(--accent); }
   .day.today .num { color: var(--accent); font-weight: 700; }
-  .day .add-hint { position: absolute; top: 4px; right: 8px; font-size: 20px; color: var(--faint); opacity: 0; transition: opacity 0.15s; }
+  .day .add-hint { position: absolute; top: 0; right: 4px; font-size: 15px; line-height: 1; color: var(--faint); opacity: 0; transition: opacity 0.15s; }
   .day:hover .add-hint { opacity: 1; }
   .chip {
     display: block; width: 100%; padding: 2px 6px; border: 0; cursor: pointer; text-align: left;
-    background: color-mix(in srgb, var(--chip) 20%, transparent); border-left: 3px solid var(--chip);
+    background: color-mix(in srgb, var(--chip) 28%, transparent); border-left: 4px solid var(--chip);
     color: var(--text); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .chip:hover { background: color-mix(in srgb, var(--chip) 34%, transparent); }
+  .chip:hover { background: color-mix(in srgb, var(--chip) 42%, transparent); }
   .chip.done { opacity: 0.45; text-decoration: line-through; }
   .chip.late { box-shadow: inset 0 0 0 1px var(--red); }
   .more { font-size: 11px; color: var(--muted); padding-left: 4px; }
@@ -284,7 +290,7 @@
 
 <dialog id="dialog">
   <form id="add-form" novalidate>
-    <p class="prompt"><span class="voice" style="color: var(--teal)">Memory</span> — "Good. The first step is admitting there's a problem..."</p>
+    <p class="prompt" id="dialog-prompt"></p>
     <label>Title <input name="title" maxlength="200" placeholder="Read chapter 7" autocomplete="off"></label>
     <div class="field">
       <span id="class-label">Class</span>
@@ -298,14 +304,14 @@
     </div>
     <label id="new-class-label" hidden>New class <input name="newClass" maxlength="100" placeholder="EECE 4081" autocomplete="off"></label>
     <label>Due date <input name="dueDate" type="date"></label>
-    <div class="field">
+    <div class="field" id="repeat-field">
       <span id="repeat-label">Repeat <span class="optional">(optional)</span></span>
       <div class="repeat-days" id="repeat-days" role="group" aria-labelledby="repeat-label"></div>
     </div>
     <label id="ends-label" hidden>Ends <input name="until" type="date"></label>
     <div class="error" id="form-error" role="alert"></div>
     <div class="choices">
-      <button class="option" type="submit"><span class="num">1.</span> Remember It.</button>
+      <button class="option" type="submit"><span class="num">1.</span> <span id="submit-label">Remember It.</span></button>
       <button class="option" type="button" id="cancel"><span class="num">2.</span> Cancel.</button>
     </div>
   </form>
@@ -327,12 +333,27 @@
   }
   function shortDate(s) { return parse(s).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }); }
 
-  const PALETTE = ['#6fa39a', '#d9a441', '#dd6a2f', '#8f73b0', '#5f84ad', '#93a66b', '#c26a7a'];
+  // Every class gets its own color, in the order classes were first used
+  // (by the oldest assignment in each class), so adding a class never changes
+  // another class's color and renaming keeps it. The class pool avoids the
+  // status colors (red, yellow, green, blue) and the action color (orange):
+  // teal, violet, magenta, pink, brown, tan, lavender, wine, slate, rosewood,
+  // then generated purples and pinks of varying lightness.
+  const PALETTE = ['#4f8a83', '#7d6ca3', '#9a5a92', '#b48496', '#8a6a4e',
+    '#a8977a', '#958cb0', '#84495e', '#7d8591', '#9a7270'];
+  function classColorMap() {
+    const order = [];
+    for (const a of [...state.assignments].sort((x, y) => x.id - y.id)) {
+      if (a.course && !order.includes(a.course)) order.push(a.course);
+    }
+    return new Map(order.map((name, i) => [name, i < PALETTE.length
+      ? PALETTE[i]
+      : `hsl(${270 + ((i * 37) % 60)} ${20 + (i % 3) * 8}% ${45 + (i % 4) * 6}%)`]));
+  }
   function courseColor(course) {
     if (!course) return '#a3967f';
-    let h = 0;
-    for (const c of course) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return PALETTE[h % PALETTE.length];
+    if (!state.colors) state.colors = classColorMap();
+    return state.colors.get(course) || '#a3967f';
   }
 
   const DAY_MS = 24 * 60 * 60 * 1000;
@@ -346,11 +367,11 @@
   function statusFor(a) {
     const n = daysUntil(a.dueDate);
     const plural = (k) => (k === 1 ? '' : 's');
-    if (a.status === 'completed') return { color: 'var(--sage)' };
+    if (a.status === 'completed') return { color: 'var(--muted)' };
     if (n < 0) return { color: 'var(--red)', check: `[${-n} day${plural(-n)} late]` };
-    if (n === 0) return { color: 'var(--accent)', check: '[Due today]' };
-    if (n <= 3) return { color: 'var(--ochre)', check: `[${n} day${plural(n)}]` };
-    return { color: 'var(--teal)', check: `[${n} days]` };
+    if (n === 0) return { color: 'var(--yellow)', check: '[Due today]' };
+    if (n <= 3) return { color: 'var(--yellow)', check: `[${n} day${plural(n)}]` };
+    return { color: 'var(--blue)', check: `[${n} days]` };
   }
 
   function renderLog() {
@@ -392,12 +413,31 @@
       chk.style.color = v.color;
       p.append(chk, document.createTextNode(' — '));
     }
+    // Only the assignment's name and class open the edit box; the
+    // complete/reopen option below stays separate.
+    const link = document.createElement('span');
+    link.className = 'entry-link';
+    link.setAttribute('role', 'button');
+    link.tabIndex = 0;
+    link.title = 'Edit assignment';
+    const color = courseColor(a.course);
     const title = document.createElement('span');
     title.className = 'line-title';
     title.textContent = a.title;
-    p.append(title);
-    const course = a.course ? ` (${a.course})` : '';
-    p.append(document.createTextNode(`${course}.`));
+    if (a.course) title.style.color = color;
+    link.append(title);
+    if (a.course) {
+      const cls = document.createElement('span');
+      cls.className = 'line-class';
+      cls.style.color = color;
+      cls.textContent = ` (${a.course})`;
+      link.append(cls);
+    }
+    link.addEventListener('click', () => openEdit(a));
+    link.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(a); }
+    });
+    p.append(link);
 
     const option = document.createElement('button');
     option.className = 'option';
@@ -405,10 +445,9 @@
     num.className = 'num';
     num.textContent = number + '.';
     option.append(num, document.createTextNode(a.status === 'completed' ? ' [Reopen it.]' : ' [Mark it completed.]'));
-    option.addEventListener('click', (e) => { e.stopPropagation(); toggle(a); });
+    option.addEventListener('click', () => toggle(a));
 
     li.append(p, option);
-    li.addEventListener('click', () => { state.month = firstOfMonth(parse(a.dueDate)); renderCalendar(); });
     return li;
   }
 
@@ -419,7 +458,10 @@
     const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     const weeks = Math.ceil((month.getDay() + days) / 7);
     const byDate = {};
-    for (const a of state.assignments) (byDate[a.dueDate] ||= []).push(a);
+    // Completed assignments leave the calendar; reopening puts them back.
+    for (const a of state.assignments) {
+      if (a.status !== 'completed') (byDate[a.dueDate] ||= []).push(a);
+    }
     const todayKey = iso(new Date());
 
     const cells = [];
@@ -460,12 +502,7 @@
     b.title = a.course ? `${a.title} (${a.course})` : a.title;
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      const el = $('entry-' + a.id);
-      if (!el) return;
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      el.classList.remove('flash');
-      void el.offsetWidth;
-      el.classList.add('flash');
+      openEdit(a);
     });
     return b;
   }
@@ -613,7 +650,7 @@
       await load();
       if (selected) chooseClass(NO_CLASS);
       renderPicker();
-      toast('Class removed', name, 'var(--ochre)');
+      toast('Class removed', name, 'var(--accent)');
     } catch (err) {
       toast('Failed', err.message, 'var(--red)');
     }
@@ -653,9 +690,44 @@
     }
   }
 
+  // Adding and editing use the same box; editing just starts filled in.
+  function setDialogMode(editing) {
+    state.editing = editing;
+    const voice = el('span', { className: 'voice', textContent: 'Memory' });
+    voice.style.color = 'var(--text)';
+    $('dialog-prompt').replaceChildren(voice, ' — "Good. The first step is admitting there\'s a problem..."');
+    $('submit-label').textContent = 'Remember It.';
+    $('repeat-field').hidden = false;
+  }
+
+  // Same rule as the server's repeatDates: selected weekdays from start
+  // through until, inclusive.
+  function repeatDatesFrom(start, days, until) {
+    const dates = [];
+    for (let d = parse(start); d <= parse(until); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      if (days.includes(d.getDay())) dates.push(iso(d));
+    }
+    return dates;
+  }
+
+  function openEdit(a) {
+    const form = $('add-form');
+    form.reset();
+    renderRepeatDays();
+    fillClassChoices();
+    chooseClass(a.course || NO_CLASS);
+    $('form-error').textContent = '';
+    form.title.value = a.title;
+    form.dueDate.value = a.dueDate;
+    setDialogMode(a);
+    $('dialog').showModal();
+    form.title.focus();
+  }
+
   function openDialog(date) {
     const form = $('add-form');
     form.reset();
+    setDialogMode(null);
     renderRepeatDays();
     fillClassChoices();
     $('form-error').textContent = '';
@@ -696,6 +768,7 @@
   async function load() {
     try {
       state.assignments = await api('GET', '/assignments');
+      state.colors = classColorMap();
       render();
     } catch (err) {
       toast('Connection failed', err.message, 'var(--red)');
@@ -706,8 +779,8 @@
     const status = a.status === 'completed' ? 'open' : 'completed';
     try {
       await api('PATCH', '/assignments/' + a.id, { status });
-      if (status === 'completed') toast('Task complete', a.title, 'var(--teal)');
-      else toast('Reopened', a.title, 'var(--ochre)');
+      if (status === 'completed') toast('Task complete', a.title, 'var(--accent)');
+      else toast('Reopened', a.title, 'var(--accent)');
       await load();
     } catch (err) {
       toast('Failed', err.message, 'var(--red)');
@@ -735,6 +808,42 @@
       $('form-error').textContent = 'Choose when the repeat ends.';
       return;
     }
+    if (state.editing) {
+      // Editing with repeat days: this assignment becomes the first
+      // occurrence and the rest of the series is added after it.
+      let first = dueDate;
+      let rest = [];
+      if (days.length) {
+        const dates = repeatDatesFrom(dueDate, days, until);
+        if (!dates.length) {
+          $('form-error').textContent = 'None of the selected days fall before the end date.';
+          return;
+        }
+        if (dates.length > 200) {
+          $('form-error').textContent = 'A repeat can have at most 200 assignments.';
+          return;
+        }
+        [first, ...rest] = dates;
+      }
+      try {
+        await api('PUT', '/assignments/' + state.editing.id, { title, course: course || null, dueDate: first });
+        let added = 0;
+        if (rest.length) {
+          const result = await api('POST', '/assignments/series', {
+            title, course: course || undefined, dueDate: rest[0], repeat: { days, until },
+          });
+          added = result.count;
+        }
+        state.lastClass = course;
+        $('dialog').close();
+        state.month = firstOfMonth(parse(first));
+        toast(added ? `Saved + ${added} more` : 'Saved', title, 'var(--accent)');
+        await load();
+      } catch (err) {
+        $('form-error').textContent = err.message;
+      }
+      return;
+    }
     try {
       let first = dueDate;
       if (days.length) {
@@ -757,6 +866,7 @@
   });
 
   $('cancel').addEventListener('click', () => $('dialog').close());
+  $('dialog').addEventListener('close', () => { state.editing = null; });
   $('picker-button').addEventListener('click', () => {
     if ($('picker-list').hidden) openPicker(); else closePicker();
   });
