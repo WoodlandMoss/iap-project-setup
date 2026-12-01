@@ -238,8 +238,8 @@
     return Math.ceil((Date.parse(a.completedAt) + DAY_MS - Date.now()) / 3600000);
   }
 
-  // Status by how close the due date is. Only Now and Soon get a word label;
-  // Late, Upcoming and Done would just repeat their section heading.
+  // Status by how close the due date is: a colored bracket with the days
+  // remaining (or late), or when a completed item clears.
   function statusFor(a) {
     const n = daysUntil(a.dueDate);
     const plural = (k) => (k === 1 ? '' : 's');
@@ -248,8 +248,8 @@
       return { color: 'var(--sage)', check: `[clears in ${h} hour${h === 1 ? '' : 's'}]` };
     }
     if (n < 0) return { color: 'var(--red)', check: `[${-n} day${plural(-n)} late]` };
-    if (n === 0) return { name: 'Now', color: 'var(--accent)', check: '[Due today]' };
-    if (n <= 3) return { name: 'Soon', color: 'var(--ochre)', check: `[${n} day${plural(n)}]` };
+    if (n === 0) return { color: 'var(--accent)', check: '[Due today]' };
+    if (n <= 3) return { color: 'var(--ochre)', check: `[${n} day${plural(n)}]` };
     return { color: 'var(--teal)', check: `[${n} days]` };
   }
 
@@ -299,17 +299,10 @@
     li.id = 'entry-' + a.id;
 
     const p = document.createElement('p');
-    if (v.name) {
-      const voice = document.createElement('span');
-      voice.className = 'voice';
-      voice.style.color = v.color;
-      voice.textContent = v.name + ' ';
-      p.append(voice);
-    }
     const chk = document.createElement('span');
     chk.className = 'voice-check';
     chk.textContent = v.check;
-    if (!v.name) chk.style.color = v.color;
+    chk.style.color = v.color;
     p.append(chk);
     p.append(document.createTextNode(' — '));
     const title = document.createElement('span');

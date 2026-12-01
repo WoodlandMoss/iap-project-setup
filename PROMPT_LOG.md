@@ -358,6 +358,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > lets remove ", due Tuesday, Dec 8." since we have the amount of day remaining in the tital already.
 > in general
 > [...] the sub head for every assignment is upcoming [...] can we remove had to make it more minimal
+> ok remove now and soon indicators the brackets for when it is or was due seems like enough.
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -367,8 +368,7 @@ a GitHub-signed merge commit (`e4ec9df`).
   - a click on any day to add an assignment due that day.
 - **Style.** An original interface inspired by Disco Elysium: a dark
   dialogue-style log, painterly colors, serif type and numbered options. No
-  game assets or writing are used. Each open assignment has a plain status
-  label: Late, Now (due today), Soon (1–3 days) or Upcoming (4+ days).
+  game assets or writing are used.
 - **Revisions at the user's request.** A first version styled like the team
   project was replaced by this one. A floating **+** button and flavor-text
   lines were removed afterwards.
@@ -389,9 +389,10 @@ a GitHub-signed merge commit (`e4ec9df`).
   problem..." Its submit option reads "1. Remember It."
 - **Shorter entries.** List entries no longer repeat the due date; the
   label shows the days remaining, and the calendar shows the date.
-- **Fewer labels.** Entries in Late, Upcoming and Completed no longer
-  repeat their section name. Only NOW (due today) and SOON (1–3 days) keep a
-  word label; every entry still shows its colored day count.
+- **No word labels.** Entries no longer carry status words (the earlier
+  Late/Now/Soon/Upcoming/Done labels). Each shows only a colored bracket:
+  days late (red), due today (orange), 1–3 days (ochre), 4+ days (teal), or
+  "clears in N hours" for completed items (sage).
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.

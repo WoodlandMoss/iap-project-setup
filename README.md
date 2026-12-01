@@ -30,9 +30,8 @@ Late, Upcoming and Completed, with an option to mark it completed or reopen
 it. The Late section appears only when something is past due.
 Completed assignments stay in the Completed list for 24 hours, then drop off
 the list automatically; they remain on the calendar and in the database. Each
-open assignment is labeled by how close it is: **Late** (past due), **Now**
-(due today), **Soon** (1–3 days), or **Upcoming** (4 or more days). The
-visual style is inspired by Disco Elysium's interface (dark dialogue-style
+entry shows a colored bracket with the days remaining, days late, or when a
+completed item clears. The visual style is inspired by Disco Elysium's interface (dark dialogue-style
 log, painterly colors, serif type, numbered options); no game assets or
 writing are used. The page uses the same JSON API below.
 
