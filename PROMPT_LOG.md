@@ -363,6 +363,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > im sorry remove what you added: "Click a day to add an assignment / 2 to do" just make it empty or som
 > can you make for the font of the brackets and waht's inside bigger. hard to read. also dont show the hours left for the completed assignemtns to clear.
 > you know the effect that happens when you reopen ot complete somthing. can we move it so it doens'ty block the calender like between the app name and the month
+> also can you add an option when making an assignment to have the class a drop down where you can choose to "Add New Class" that lets you type any class you want. or the rest of the drop down options would be classes you already added with the add new class option.
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -401,6 +402,11 @@ a GitHub-signed merge commit (`e4ec9df`).
 - **Notices in the header.** "Task complete", "Reopened" and "Added"
   notices now appear in the header between the title and the month, so
   they never cover the calendar. On phones they briefly replace the title.
+- **Class dropdown.** The add box's Class field is a dropdown: "No class",
+  every class already used by an assignment (alphabetical), and "+ Add new
+  class", which shows a text box for a new class name. The last class used is
+  preselected next time. Classes come from existing assignments; there is no
+  separate class table.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.

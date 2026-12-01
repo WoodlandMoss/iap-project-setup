@@ -129,11 +129,13 @@
   dialog form { padding: 24px; display: grid; gap: 14px; }
   .prompt { margin: 0; }
   label { display: grid; gap: 6px; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-  input {
+  input, select {
     background: transparent; color: var(--text); border: 0; border-bottom: 1px solid var(--line);
     padding: 8px 2px; font: 16px var(--serif); color-scheme: dark; letter-spacing: 0; text-transform: none;
   }
-  input:focus { outline: none; border-bottom-color: var(--accent); }
+  select { cursor: pointer; }
+  select option { background: var(--panel); color: var(--text); }
+  input:focus, select:focus { outline: none; border-bottom-color: var(--accent); }
   input::placeholder { color: var(--faint); font-style: italic; }
   .error { color: var(--red); min-height: 20px; font-size: 14px; }
   .choices { display: grid; gap: 4px; }
@@ -204,7 +206,10 @@
   <form id="add-form" novalidate>
     <p class="prompt"><span class="voice" style="color: var(--teal)">Memory</span> — "Good. The first step is admitting there's a problem..."</p>
     <label>Title <input name="title" maxlength="200" placeholder="Read chapter 7" autocomplete="off"></label>
-    <label>Course <input name="course" maxlength="100" placeholder="EECE 4081 (optional)" autocomplete="off"></label>
+    <label>Class
+      <select name="classChoice"></select>
+    </label>
+    <label id="new-class-label" hidden>New class <input name="newClass" maxlength="100" placeholder="EECE 4081" autocomplete="off"></label>
     <label>Due date <input name="dueDate" type="date"></label>
     <div class="error" id="form-error" role="alert"></div>
     <div class="choices">
@@ -375,9 +380,33 @@
 
   function render() { renderLog(); renderCalendar(); }
 
+  const NO_CLASS = '';
+  const NEW_CLASS = '__new__';
+
+  // The class dropdown lists every class already used, plus "Add new class".
+  function fillClassChoices() {
+    const select = $('add-form').classChoice;
+    const classes = [...new Set(state.assignments.map((a) => a.course).filter(Boolean))]
+      .sort((x, y) => x.localeCompare(y));
+    const options = [new Option('No class', NO_CLASS)];
+    classes.forEach((c) => options.push(new Option(c, c)));
+    options.push(new Option('+ Add new class', NEW_CLASS));
+    select.replaceChildren(...options);
+    select.value = state.lastClass && classes.includes(state.lastClass) ? state.lastClass : NO_CLASS;
+    showNewClass();
+  }
+
+  function showNewClass() {
+    const form = $('add-form');
+    const adding = form.classChoice.value === NEW_CLASS;
+    $('new-class-label').hidden = !adding;
+    if (adding) form.newClass.focus();
+  }
+
   function openDialog(date) {
     const form = $('add-form');
     form.reset();
+    fillClassChoices();
     $('form-error').textContent = '';
     form.dueDate.value = date || iso(new Date());
     $('dialog').showModal();
@@ -438,7 +467,12 @@
     event.preventDefault();
     const form = event.target;
     const title = form.title.value.trim();
-    const course = form.course.value.trim();
+    const choice = form.classChoice.value;
+    const course = choice === NEW_CLASS ? form.newClass.value.trim() : choice;
+    if (choice === NEW_CLASS && !course) {
+      $('form-error').textContent = 'Type the new class name.';
+      return;
+    }
     const dueDate = form.dueDate.value;
     if (!title || !dueDate) {
       $('form-error').textContent = 'Enter a title and a due date.';
@@ -446,6 +480,7 @@
     }
     try {
       await api('POST', '/assignments', { title, course: course || undefined, dueDate });
+      state.lastClass = course;
       $('dialog').close();
       state.month = firstOfMonth(parse(dueDate));
       toast('Added', title, 'var(--accent)');
@@ -456,6 +491,7 @@
   });
 
   $('cancel').addEventListener('click', () => $('dialog').close());
+  $('add-form').classChoice.addEventListener('change', showNewClass);
   $('prev').addEventListener('click', () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() - 1, 1); renderCalendar(); });
   $('next').addEventListener('click', () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1); renderCalendar(); });
   $('today').addEventListener('click', () => { state.month = firstOfMonth(new Date()); renderCalendar(); });
