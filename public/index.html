@@ -161,6 +161,15 @@
     background: transparent; color: var(--text); border: 0; border-bottom: 1px solid var(--line);
     padding: 8px 2px; font: 16px var(--serif); color-scheme: dark; letter-spacing: 0; text-transform: none;
   }
+  .optional { color: var(--faint); letter-spacing: 0.04em; text-transform: none; }
+  .repeat-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; letter-spacing: 0; text-transform: none; }
+  .repeat-days button {
+    background: transparent; border: 1px solid var(--line); color: var(--muted); cursor: pointer;
+    padding: 7px 0; font: 13px var(--serif); letter-spacing: 0.06em;
+  }
+  .repeat-days button:hover { border-color: var(--muted); color: var(--text); }
+  .repeat-days button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .repeat-days button:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
   .field { display: grid; gap: 6px; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
   .picker { position: relative; letter-spacing: 0; text-transform: none; }
   .picker-button {
@@ -289,6 +298,11 @@
     </div>
     <label id="new-class-label" hidden>New class <input name="newClass" maxlength="100" placeholder="EECE 4081" autocomplete="off"></label>
     <label>Due date <input name="dueDate" type="date"></label>
+    <div class="field">
+      <span id="repeat-label">Repeat <span class="optional">(optional)</span></span>
+      <div class="repeat-days" id="repeat-days" role="group" aria-labelledby="repeat-label"></div>
+    </div>
+    <label id="ends-label" hidden>Ends <input name="until" type="date"></label>
     <div class="error" id="form-error" role="alert"></div>
     <div class="choices">
       <button class="option" type="submit"><span class="num">1.</span> Remember It.</button>
@@ -605,9 +619,44 @@
     }
   }
 
+  // Repeat: toggle weekdays (Sun..Sat). With any day selected, an Ends date
+  // appears and saving creates one assignment per matching day.
+  const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  function renderRepeatDays() {
+    const buttons = WEEKDAYS.map((label, day) => {
+      const b = el('button', { type: 'button', textContent: label });
+      b.dataset.day = String(day);
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-label', `Repeat on ${new Date(2026, 10, 1 + day).toLocaleDateString(undefined, { weekday: 'long' })}`);
+      b.addEventListener('click', () => {
+        b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+        updateEnds();
+      });
+      return b;
+    });
+    $('repeat-days').replaceChildren(...buttons);
+    updateEnds();
+  }
+
+  function selectedRepeatDays() {
+    return [...$('repeat-days').querySelectorAll('button[aria-pressed="true"]')].map((b) => Number(b.dataset.day));
+  }
+
+  function updateEnds() {
+    const form = $('add-form');
+    const repeating = selectedRepeatDays().length > 0;
+    $('ends-label').hidden = !repeating;
+    if (repeating && !form.until.value && form.dueDate.value) {
+      const d = parse(form.dueDate.value);
+      form.until.value = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 28));
+    }
+  }
+
   function openDialog(date) {
     const form = $('add-form');
     form.reset();
+    renderRepeatDays();
     fillClassChoices();
     $('form-error').textContent = '';
     form.dueDate.value = date || iso(new Date());
@@ -680,12 +729,27 @@
       $('form-error').textContent = 'Enter a title and a due date.';
       return;
     }
+    const days = selectedRepeatDays();
+    const until = form.until.value;
+    if (days.length && !until) {
+      $('form-error').textContent = 'Choose when the repeat ends.';
+      return;
+    }
     try {
-      await api('POST', '/assignments', { title, course: course || undefined, dueDate });
+      let first = dueDate;
+      if (days.length) {
+        const result = await api('POST', '/assignments/series', {
+          title, course: course || undefined, dueDate, repeat: { days, until },
+        });
+        first = result.assignments[0].dueDate;
+        toast(`Added ${result.count}`, `${title} (repeating)`, 'var(--accent)');
+      } else {
+        await api('POST', '/assignments', { title, course: course || undefined, dueDate });
+        toast('Added', title, 'var(--accent)');
+      }
       state.lastClass = course;
       $('dialog').close();
-      state.month = firstOfMonth(parse(dueDate));
-      toast('Added', title, 'var(--accent)');
+      state.month = firstOfMonth(parse(first));
       await load();
     } catch (err) {
       $('form-error').textContent = err.message;

@@ -370,6 +370,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > is there a way to make it an app for my mac or som?
 > is there a way to give notifications to me?
 > (chose: Morning summary)
+> lastly as an optiional option under the date can we have a section that shows clickable buttons that are teh days of the week abbeviated that shows when the assinment your adding should repeat with a nother date selection option that shows when it showuld end. like a simple version of whwat outlook does
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -445,6 +446,16 @@ a GitHub-signed merge commit (`e4ec9df`).
   arguments, never as script. `npm run notify:test` sends one immediately.
   Tests are in `test/unit.notifier.test.js`; the macOS notification itself
   was not run by the assistant.
+- **Repeating assignments.** Under the due date, the add box has an
+  optional Repeat row of weekday toggles (Sun–Sat). Selecting any shows an
+  Ends date, which defaults to 4 weeks after the due date. Saving calls the
+  new `POST /assignments/series`, which uses `validateRepeat` and
+  `repeatDates` to create one assignment per selected weekday from the due
+  date through the end date, in a single transaction. As in Outlook, the
+  series starts on the first selected weekday on or after the due date. It
+  is limited to a year and 200 assignments. Each occurrence is an ordinary
+  assignment, completed or late on its own. Tests are in
+  `test/acceptance.series.test.js`.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
@@ -452,12 +463,13 @@ a GitHub-signed merge commit (`e4ec9df`).
 **Diff:**
 - **Added:** `public/index.html`, `public/manifest.webmanifest`, the two
   icon PNGs, `scripts/mac-app.sh`, `src/notifier.js`,
-  `test/unit.notifier.test.js`, `test/acceptance.status.test.js`,
+  `test/unit.notifier.test.js`, `test/acceptance.series.test.js`,
+  `test/acceptance.status.test.js`,
   `test/unit.db.test.js`, `test/acceptance.classes.test.js`
 - **Modified:** `src/db.js` (`completedAt` column and upgrade),
   `src/index.js` (static page, assignment `PATCH`, class routes),
   `src/validation.js` (`validateStatus`, `validateClassName`), `test/unit.validation.test.js`
   (two status tests), `README.md` (web page section and `PATCH` route)
 
-37/37 tests passing. This is beyond the M1–M8 milestones and was not
+40/40 tests passing. This is beyond the M1–M8 milestones and was not
 submitted for any of them.

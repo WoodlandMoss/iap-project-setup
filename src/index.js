@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const { createDb } = require('./db');
-const { validateAssignmentInput, validateStatus, validateClassName } = require('./validation');
+const { validateAssignmentInput, validateStatus, validateClassName, validateRepeat } = require('./validation');
 const { createLogger } = require('./logger');
 
 const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
@@ -61,6 +61,38 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
 
     req.log.info('assignment.created', { assignmentId: created.id, dueDate: created.dueDate });
     res.status(201).json(created);
+  });
+
+  // Repeating assignments: one row per selected weekday from dueDate through
+  // repeat.until, created all-or-nothing in one transaction.
+  app.post('/assignments/series', (req, res) => {
+    const { title, course, dueDate, repeat } = req.body || {};
+    const base = validateAssignmentInput({ title, dueDate });
+    const series = base.ok ? validateRepeat(dueDate, repeat) : base;
+    if (!series.ok) {
+      req.log.warn('assignment.validation_failed', { reason: series.error });
+      return res.status(400).json({ error: series.error });
+    }
+
+    const insert = db.prepare(
+      'INSERT INTO assignment (title, course, dueDate, status) VALUES (?, ?, ?, ?)'
+    );
+    const ids = [];
+    db.exec('BEGIN');
+    try {
+      for (const date of series.dates) {
+        ids.push(insert.run(title, course || null, date, 'open').lastInsertRowid);
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+
+    const select = db.prepare('SELECT * FROM assignment WHERE id = ?');
+    const created = ids.map((id) => select.get(id));
+    req.log.info('assignment.series_created', { count: created.length, from: series.dates[0], until: repeat.until });
+    res.status(201).json({ count: created.length, assignments: created });
   });
 
   app.get('/assignments', (req, res) => {

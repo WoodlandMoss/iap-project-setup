@@ -29,7 +29,11 @@ that day. Click the month name in the header to jump to any month, with
 the year chosen from its own dropdown. The add box has a Class dropdown listing every class already
 used, plus "+ Add new class" to type a new one. Each class has a pencil to
 rename it and an × to remove it; both apply to every assignment in that
-class, and removing a class never deletes assignments. A column on the left lists every assignment in text, split into
+class, and removing a class never deletes assignments. Under the due date, an
+optional **Repeat** row of weekday buttons (Sun–Sat) makes the assignment
+repeat; choose an **Ends** date and one assignment is created for each
+selected weekday from the due date through the end date (like Outlook, the
+series starts on the first selected weekday on or after the due date). A column on the left lists every assignment in text, split into
 Late, Upcoming and Completed, with an option to mark it completed or reopen
 it. The Late section appears only when something is past due.
 Completed assignments stay in the Completed list for 24 hours, then drop off
@@ -69,6 +73,9 @@ time or `NOTIFY=off` to turn it off.
 - `GET /assignments` — list all assignments, soonest due date first
 - `PATCH /assignments/:id` — change `status` to `open` or `completed`; completing
   records `completedAt` (kept if already set), reopening clears it
+- `POST /assignments/series` — create a repeating assignment: `title`, `course`,
+  `dueDate`, and `repeat: { days: [0–6, Sunday = 0], until }`; up to 200
+  assignments within a year, created all-or-nothing
 - `PATCH /classes/:name` — rename a class (`name`) on every assignment that uses it
 - `DELETE /classes/:name` — remove a class from every assignment that uses it
   (the assignments are kept, with no class)
