@@ -64,11 +64,11 @@
     background: linear-gradient(180deg, rgba(13, 13, 14, 0.96), rgba(13, 13, 14, 0.9));
     border-right: 1px solid var(--line); overflow-y: auto; padding: 22px;
   }
-  .scene { color: var(--muted); font-size: 13px; letter-spacing: 0.08em; margin: 0 0 18px; }
-  .section {
+    .section {
     margin: 22px 0 12px; font-size: 12px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--faint);
     display: flex; align-items: center; gap: 10px;
   }
+  .section:first-child, [hidden] + .log + .section { margin-top: 0; }
   .section::after { content: ""; flex: 1; height: 1px; background: var(--line); }
   .section.late-section { color: var(--red); }
   .section.late-section::after { background: color-mix(in srgb, var(--red) 45%, var(--line)); }
@@ -176,7 +176,6 @@
 
 <div class="layout">
   <aside aria-label="Assignments">
-    <p class="scene" id="scene"></p>
     <div class="section late-section" id="late-heading" hidden>Late</div>
     <ol class="log" id="log-late" hidden></ol>
     <div class="section">Upcoming</div>
@@ -253,16 +252,6 @@
     return { color: 'var(--teal)', check: `[${n} days]` };
   }
 
-  function sceneText(open) {
-    if (!open.length) return '';
-    const late = open.filter((a) => daysUntil(a.dueDate) < 0).length;
-    const week = open.filter((a) => { const n = daysUntil(a.dueDate); return n >= 0 && n <= 7; }).length;
-    const parts = [`${open.length} to do`];
-    if (late) parts.push(`${late} late`);
-    if (week) parts.push(`${week} due this week`);
-    return parts.join(' · ');
-  }
-
   function renderLog() {
     const open = state.assignments.filter((a) => a.status !== 'completed');
     // Completed assignments stay listed for 24 hours, then drop off the list.
@@ -270,7 +259,6 @@
     const done = state.assignments
       .filter((a) => a.status === 'completed' && hoursLeft(a) > 0)
       .sort((x, y) => (y.completedAt || '').localeCompare(x.completedAt || ''));
-    $('scene').textContent = sceneText(open);
     // The Late section only appears when something is past due.
     const late = open.filter((a) => daysUntil(a.dueDate) < 0);
     const upcoming = open.filter((a) => daysUntil(a.dueDate) >= 0);
