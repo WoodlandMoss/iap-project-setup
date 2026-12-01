@@ -357,6 +357,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > and then instead of "write it down" do "Remember It."
 > lets remove ", due Tuesday, Dec 8." since we have the amount of day remaining in the tital already.
 > in general
+> [...] the sub head for every assignment is upcoming [...] can we remove had to make it more minimal
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -388,6 +389,9 @@ a GitHub-signed merge commit (`e4ec9df`).
   problem..." Its submit option reads "1. Remember It."
 - **Shorter entries.** List entries no longer repeat the due date; the
   label shows the days remaining, and the calendar shows the date.
+- **Fewer labels.** Entries in Late, Upcoming and Completed no longer
+  repeat their section name. Only NOW (due today) and SOON (1–3 days) keep a
+  word label; every entry still shows its colored day count.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
