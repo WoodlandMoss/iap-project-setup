@@ -21,11 +21,66 @@ npm run test:coverage
 npm start
 ```
 
+## Web page
+
+Run `npm start` and open http://localhost:3000. The page is a month calendar
+with each assignment on its due date; click any day to add an assignment due
+that day. Click the month name in the header to jump to any month, with
+the year chosen from its own dropdown. The add box has a Class dropdown listing every class already
+used, plus "+ Add new class" to type a new one. Each class has a pencil to
+rename it and an × to remove it; both apply to every assignment in that
+class, and removing a class never deletes assignments. Under the due date, an
+optional **Repeat** row of weekday buttons (Sun–Sat) makes the assignment
+repeat; choose an **Ends** date and one assignment is created for each
+selected weekday from the due date through the end date (like Outlook, the
+series starts on the first selected weekday on or after the due date). A column on the left lists every assignment in text, split into
+Late, Upcoming and Completed, with an option to mark it completed or reopen
+it. The Late section appears only when something is past due.
+Completed assignments stay in the Completed list for 24 hours, then drop off
+the list automatically; they remain on the calendar and in the database. Reopening something and
+completing it again within 5 minutes keeps the original 24-hour timer. Each
+open entry shows a colored bracket with the days remaining or days late. The visual style is inspired by Disco Elysium's interface (dark dialogue-style
+log, painterly colors, serif type, numbered options); no game assets or
+writing are used. The page uses the same JSON API below.
+
+## Use it as a Mac app
+
+1. Run `scripts/mac-app.sh install` once. The app then runs in the background
+   at http://localhost:3000 and starts at every login, so `npm start` is no
+   longer needed. After `git pull`, run `scripts/mac-app.sh restart`.
+   `status` and `uninstall` are also available. Logs go to
+   `~/Library/Logs/assignment-tracker.log`.
+2. In Safari (macOS Sonoma or newer), open http://localhost:3000 and choose
+   **File → Add to Dock**. It opens in its own window with its own icon. In
+   Chrome, use **⋮ → Cast, Save, and Share → Install page as app**.
+
+The data stays in `data.sqlite` in this folder; uninstalling never deletes it.
+
+## Morning summary notification (macOS)
+
+While the app is running on a Mac, it posts one notification each morning at
+8:00, such as **"1 late · 2 due today · 3 this week"** followed by the names of
+the late and due-today assignments. If the Mac was off at 8:00, the summary
+is sent at the next start that day. Days with nothing late or due within a
+week get no notification. Run `npm run notify:test` to send today's summary
+immediately; the first time, macOS may ask you to allow notifications (they
+appear as coming from Script Editor). Set `NOTIFY_TIME=07:30` to change the
+time or `NOTIFY=off` to turn it off.
+
 ## API
 
 - `GET /health` — liveness check
 - `POST /assignments` — create an assignment (`title`, `dueDate` required; `course` optional)
 - `GET /assignments` — list all assignments, soonest due date first
+- `PATCH /assignments/:id` — change `status` to `open` or `completed`; completing
+  records `completedAt` (kept if already set), reopening clears it; completing
+  again within 5 minutes of reopening restores the original `completedAt`
+- `POST /assignments/series` — create a repeating assignment: `title`, `course`,
+  `dueDate`, and `repeat: { days: [0–6, Sunday = 0], until }`; up to 200
+  assignments within a year, created all-or-nothing
+- `PATCH /classes/:name` — rename a class (`name`) on every assignment that uses it
+- `DELETE /classes/:name` — remove a class from every assignment that uses it
+  (the assignments are kept, with no class)
 
 Every response carries an `X-Request-Id` header (the caller's own, if it
 sent a valid one). 500 responses also include it in the body.

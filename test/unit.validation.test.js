@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { isValidDate, validateAssignmentInput } = require('../src/validation.js');
+const { isValidDate, validateAssignmentInput, validateStatus, validateClassName } = require('../src/validation.js');
 
 test('isValidDate accepts a well-formed ISO-8601 calendar date', () => {
   assert.strictEqual(isValidDate('2026-10-10'), true);
@@ -54,4 +54,22 @@ test('validateAssignmentInput rejects a malformed dueDate', () => {
 test('validateAssignmentInput does not require course', () => {
   const result = validateAssignmentInput({ title: 'Read chapter 3', dueDate: '2026-10-10' });
   assert.strictEqual(result.ok, true);
+});
+
+test('validateStatus accepts open and completed', () => {
+  assert.deepStrictEqual(validateStatus('open'), { ok: true });
+  assert.deepStrictEqual(validateStatus('completed'), { ok: true });
+});
+
+test('validateStatus rejects anything else', () => {
+  for (const value of ['done', 'Open', '', undefined, 1]) {
+    assert.strictEqual(validateStatus(value).ok, false);
+  }
+});
+
+test('validateClassName accepts 1-100 characters after trimming', () => {
+  assert.deepStrictEqual(validateClassName(' EECE 4081 '), { ok: true });
+  for (const value of ['', '   ', 'x'.repeat(101), undefined, 5]) {
+    assert.strictEqual(validateClassName(value).ok, false);
+  }
 });
