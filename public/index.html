@@ -76,7 +76,7 @@
   .entry { scroll-margin: 40px; }
   .entry p { margin: 0; }
   .voice { font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-  .voice-check { font-weight: 400; color: var(--muted); letter-spacing: 0; text-transform: none; font-size: 13px; }
+  .voice-check { font-size: 15px; font-weight: 700; letter-spacing: 0.02em; }
   .line-title { color: var(--text); font-weight: 700; }
   .entry.done .line-title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
   .entry.flash { animation: flash 1.4s ease; }
@@ -238,14 +238,11 @@
   }
 
   // Status by how close the due date is: a colored bracket with the days
-  // remaining (or late), or when a completed item clears.
+  // remaining or days late. Completed items have no bracket.
   function statusFor(a) {
     const n = daysUntil(a.dueDate);
     const plural = (k) => (k === 1 ? '' : 's');
-    if (a.status === 'completed') {
-      const h = hoursLeft(a);
-      return { color: 'var(--sage)', check: `[clears in ${h} hour${h === 1 ? '' : 's'}]` };
-    }
+    if (a.status === 'completed') return { color: 'var(--sage)' };
     if (n < 0) return { color: 'var(--red)', check: `[${-n} day${plural(-n)} late]` };
     if (n === 0) return { color: 'var(--accent)', check: '[Due today]' };
     if (n <= 3) return { color: 'var(--ochre)', check: `[${n} day${plural(n)}]` };
@@ -284,12 +281,13 @@
     li.id = 'entry-' + a.id;
 
     const p = document.createElement('p');
-    const chk = document.createElement('span');
-    chk.className = 'voice-check';
-    chk.textContent = v.check;
-    chk.style.color = v.color;
-    p.append(chk);
-    p.append(document.createTextNode(' — '));
+    if (v.check) {
+      const chk = document.createElement('span');
+      chk.className = 'voice-check';
+      chk.textContent = v.check;
+      chk.style.color = v.color;
+      p.append(chk, document.createTextNode(' — '));
+    }
     const title = document.createElement('span');
     title.className = 'line-title';
     title.textContent = a.title;

@@ -361,6 +361,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > ok remove now and soon indicators the brackets for when it is or was due seems like enough.
 > also remove "Every deadline has something to say" and "The desk is clear. [...]" i already asked no need for the text
 > im sorry remove what you added: "Click a day to add an assignment / 2 to do" just make it empty or som
+> can you make for the font of the brackets and waht's inside bigger. hard to read. also dont show the hours left for the completed assignemtns to clear.
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -382,8 +383,7 @@ a GitHub-signed merge commit (`e4ec9df`).
   `createDb` adds it to older databases and stamps rows that were already
   completed with the upgrade time. `PATCH` sets it the first time an
   assignment is completed and clears it on reopen. The page lists a
-  completed assignment for 24 hours with a "clears in N hours" count, then
-  drops it from the list. It stays on the calendar and in the database.
+  completed assignment for 24 hours, then drops it from the list. It stays on the calendar and in the database.
 - **Late section.** Past-due assignments are listed in their own Late
   section above Upcoming. The section is hidden when nothing is late.
 - **Add box heading.** At the user's request, the add box opens with the
@@ -393,8 +393,8 @@ a GitHub-signed merge commit (`e4ec9df`).
   label shows the days remaining, and the calendar shows the date.
 - **No word labels.** Entries no longer carry status words (the earlier
   Late/Now/Soon/Upcoming/Done labels). Each shows only a colored bracket:
-  days late (red), due today (orange), 1–3 days (ochre), 4+ days (teal), or
-  "clears in N hours" for completed items (sage).
+  days late (red), due today (orange), 1–3 days (ochre) or 4+ days (teal),
+  in larger bold type. Completed items show no bracket or countdown.
 - **No helper text.** Removed the header subtitle, the "N to do" summary
   line and the empty-list messages; empty sections simply show nothing.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
