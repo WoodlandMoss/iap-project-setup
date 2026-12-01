@@ -365,6 +365,8 @@ a GitHub-signed merge commit (`e4ec9df`).
 > you know the effect that happens when you reopen ot complete somthing. can we move it so it doens'ty block the calender like between the app name and the month
 > also can you add an option when making an assignment to have the class a drop down where you can choose to "Add New Class" that lets you type any class you want. or the rest of the drop down options would be classes you already added with the add new class option.
 > in the drop down menu when slecting clases can there be little pencil to the right of the class name to rename it. and then an option to just remove it like and x to the far right of the option
+> can you make it an option so when you click on the month on the top right you get a menu to selct any month and then for the year speratly and option to select a year from a drop down menu
+> i guess both can be a drop down if it's the best solution
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -416,6 +418,12 @@ a GitHub-signed merge commit (`e4ec9df`).
   assignment that uses it. Removing a class never deletes assignments.
   `validateClassName` checks new names (1–100 characters). New tests are in
   `test/acceptance.classes.test.js`.
+- **Month and year picker.** Clicking the month name in the header opens a
+  menu: a Year dropdown (5 years either side of today, plus any year that
+  has assignments) and a 3×4 grid of months. Changing the year updates the
+  calendar right away; picking a month jumps there and closes the menu. A
+  click outside the menu only closes it, so it can't accidentally open the
+  add box. The months stay a one-click grid rather than a second dropdown.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.

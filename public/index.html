@@ -54,7 +54,30 @@
     padding: 5px 11px; cursor: pointer; letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px;
   }
   .switcher button:hover { color: var(--text); border-color: var(--muted); }
-  .switcher .month { min-width: 190px; text-align: center; font-size: 14px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; }
+  .switcher .month {
+    min-width: 190px; text-align: center; font-size: 14px; font-weight: 700; letter-spacing: 0.24em;
+    border-color: transparent; color: var(--text); padding: 5px 8px;
+  }
+  .switcher .month:hover, .switcher .month[aria-expanded="true"] { border-color: var(--line); color: var(--text); }
+  .month-wrap { position: relative; }
+  .month-menu {
+    position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 20;
+    width: 280px; padding: 14px; background: var(--ink); border: 1px solid var(--line);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6); display: grid; gap: 12px;
+  }
+  .year-label { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  .year-label select {
+    flex: 1; background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    padding: 6px 8px; font: 15px var(--serif); color-scheme: dark; cursor: pointer;
+  }
+  .year-label select:focus { outline: none; border-color: var(--accent); }
+  .month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .switcher .month-grid button {
+    padding: 8px 0; font-size: 12px; letter-spacing: 0.14em; color: var(--text); border-color: transparent;
+  }
+  .switcher .month-grid button:hover { border-color: var(--line); background: var(--panel); }
+  .switcher .month-grid button.current { color: var(--accent); border-color: var(--accent); }
   .switcher .today { border-color: var(--accent); color: var(--accent); }
 
   .layout { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
@@ -204,6 +227,7 @@
     .chip { font-size: 0; padding: 0; height: 6px; border-left: 0; background: var(--chip); }
     .weekdays div { padding: 0 2px 6px; text-align: center; letter-spacing: 0.08em; }
     .switcher .month { min-width: 140px; font-size: 13px; }
+    .month-menu { left: -36px; transform: none; width: min(300px, calc(100vw - 32px)); }
   }
 </style>
 </head>
@@ -213,7 +237,15 @@
   <div class="toast" id="toast" role="status"></div>
   <div class="switcher" aria-label="Month">
     <button id="prev" aria-label="Previous month">‹</button>
-    <div class="month" id="month-label" aria-live="polite"></div>
+    <div class="month-wrap">
+      <button class="month" id="month-label" aria-live="polite" aria-haspopup="dialog" aria-expanded="false"></button>
+      <div class="month-menu" id="month-menu" role="dialog" aria-label="Choose month and year" hidden>
+        <label class="year-label">Year
+          <select id="year-select"></select>
+        </label>
+        <div class="month-grid" id="month-grid"></div>
+      </div>
+    </div>
     <button id="next" aria-label="Next month">›</button>
     <button class="today" id="today">Today</button>
   </div>
@@ -670,6 +702,65 @@
   $('prev').addEventListener('click', () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() - 1, 1); renderCalendar(); });
   $('next').addEventListener('click', () => { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + 1, 1); renderCalendar(); });
   $('today').addEventListener('click', () => { state.month = firstOfMonth(new Date()); renderCalendar(); });
+
+  // Month/year picker: click the month name to choose any month, with the year
+  // in its own dropdown.
+  function renderMonthMenu() {
+    const year = state.month.getFullYear();
+    const years = new Set();
+    const thisYear = new Date().getFullYear();
+    for (let y = thisYear - 5; y <= thisYear + 5; y++) years.add(y);
+    years.add(year);
+    state.assignments.forEach((a) => years.add(Number(a.dueDate.slice(0, 4))));
+    const select = $('year-select');
+    select.replaceChildren(...[...years].sort((a, b) => a - b).map((y) => new Option(String(y), String(y))));
+    select.value = String(year);
+    const buttons = [];
+    for (let m = 0; m < 12; m++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = new Date(2000, m, 1).toLocaleDateString(undefined, { month: 'short' });
+      if (m === state.month.getMonth()) b.className = 'current';
+      b.addEventListener('click', () => {
+        state.month = new Date(Number($('year-select').value), m, 1);
+        renderCalendar();
+        closeMonthMenu();
+      });
+      buttons.push(b);
+    }
+    $('month-grid').replaceChildren(...buttons);
+  }
+
+  function openMonthMenu() {
+    renderMonthMenu();
+    $('month-menu').hidden = false;
+    $('month-label').setAttribute('aria-expanded', 'true');
+    $('year-select').focus();
+  }
+
+  function closeMonthMenu() {
+    $('month-menu').hidden = true;
+    $('month-label').setAttribute('aria-expanded', 'false');
+  }
+
+  $('month-label').addEventListener('click', () => {
+    if ($('month-menu').hidden) openMonthMenu(); else closeMonthMenu();
+  });
+  $('year-select').addEventListener('change', () => {
+    state.month = new Date(Number($('year-select').value), state.month.getMonth(), 1);
+    renderCalendar();
+  });
+  // A click outside the open menu only closes it; it does not also act on
+  // what was clicked (for example, opening the add box on a calendar day).
+  document.addEventListener('click', (e) => {
+    if ($('month-menu').hidden || e.target.closest('.month-wrap')) return;
+    e.stopPropagation();
+    e.preventDefault();
+    closeMonthMenu();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('month-menu').hidden) { closeMonthMenu(); $('month-label').focus(); }
+  });
 
   render();
   load();
