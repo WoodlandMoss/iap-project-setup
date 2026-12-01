@@ -359,6 +359,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > in general
 > [...] the sub head for every assignment is upcoming [...] can we remove had to make it more minimal
 > ok remove now and soon indicators the brackets for when it is or was due seems like enough.
+> also remove "Every deadline has something to say" and "The desk is clear. [...]" i already asked no need for the text
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -393,6 +394,8 @@ a GitHub-signed merge commit (`e4ec9df`).
   Late/Now/Soon/Upcoming/Done labels). Each shows only a colored bracket:
   days late (red), due today (orange), 1–3 days (ochre), 4+ days (teal), or
   "clears in N hours" for completed items (sage).
+- **No helper text.** Removed the header subtitle and the empty-list
+  messages; empty sections simply show nothing.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.

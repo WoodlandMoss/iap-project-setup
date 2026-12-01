@@ -165,7 +165,7 @@
 </head>
 <body>
 <header>
-  <div class="brand">Assignment Tracker<em>Click a day to add an assignment</em></div>
+  <div class="brand">Assignment Tracker</div>
   <div class="switcher" aria-label="Month">
     <button id="prev" aria-label="Previous month">‹</button>
     <div class="month" id="month-label" aria-live="polite"></div>
@@ -254,7 +254,7 @@
   }
 
   function sceneText(open) {
-    if (!open.length) return 'Nothing to do. Click a day on the calendar to add an assignment.';
+    if (!open.length) return '';
     const late = open.filter((a) => daysUntil(a.dueDate) < 0).length;
     const week = open.filter((a) => { const n = daysUntil(a.dueDate); return n >= 0 && n <= 7; }).length;
     const parts = [`${open.length} to do`];
@@ -276,17 +276,14 @@
     const upcoming = open.filter((a) => daysUntil(a.dueDate) >= 0);
     $('late-heading').hidden = $('log-late').hidden = late.length === 0;
     fillLog('log-late', late, '');
-    fillLog('log-open', upcoming, 'Nothing upcoming.', late.length);
-    fillLog('log-done', done, 'Nothing completed in the last 24 hours.', open.length);
+    fillLog('log-open', upcoming, '', late.length);
+    fillLog('log-done', done, '', open.length);
   }
 
   function fillLog(id, items, emptyText, offset = 0) {
     const ol = $(id);
     if (!items.length) {
-      const li = document.createElement('li');
-      li.className = 'quiet';
-      li.textContent = emptyText;
-      ol.replaceChildren(li);
+      ol.replaceChildren();
       return;
     }
     ol.replaceChildren(...items.map((a, i) => entry(a, offset + i + 1)));
