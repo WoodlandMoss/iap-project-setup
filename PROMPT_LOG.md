@@ -367,6 +367,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > in the drop down menu when slecting clases can there be little pencil to the right of the class name to rename it. and then an option to just remove it like and x to the far right of the option
 > can you make it an option so when you click on the month on the top right you get a menu to selct any month and then for the year speratly and option to select a year from a drop down menu
 > i guess both can be a drop down if it's the best solution
+> is there a way to make it an app for my mac or som?
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -424,12 +425,21 @@ a GitHub-signed merge commit (`e4ec9df`).
   calendar right away; picking a month jumps there and closes the menu. A
   click outside the menu only closes it, so it can't accidentally open the
   add box. The months stay a one-click grid rather than a second dropdown.
+- **Mac app.** Added an app icon (`public/icon-512.png`,
+  `public/apple-touch-icon.png`) and a web app manifest, so Safari's "Add to
+  Dock" (or Chrome's "Install page as app") gives it its own window and
+  icon. Added `scripts/mac-app.sh` (`install`, `restart`, `status`,
+  `uninstall`), which registers a per-user launchd agent so the server runs
+  in the background and starts at login. The script was checked on Linux
+  with stand-ins for the macOS commands (the generated plist parses
+  correctly); it has not been run on a Mac by the assistant.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
 
 **Diff:**
-- **Added:** `public/index.html`, `test/acceptance.status.test.js`,
+- **Added:** `public/index.html`, `public/manifest.webmanifest`, the two
+  icon PNGs, `scripts/mac-app.sh`, `test/acceptance.status.test.js`,
   `test/unit.db.test.js`, `test/acceptance.classes.test.js`
 - **Modified:** `src/db.js` (`completedAt` column and upgrade),
   `src/index.js` (static page, assignment `PATCH`, class routes),

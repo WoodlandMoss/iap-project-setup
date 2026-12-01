@@ -38,6 +38,19 @@ open entry shows a colored bracket with the days remaining or days late. The vis
 log, painterly colors, serif type, numbered options); no game assets or
 writing are used. The page uses the same JSON API below.
 
+## Use it as a Mac app
+
+1. Run `scripts/mac-app.sh install` once. The app then runs in the background
+   at http://localhost:3000 and starts at every login, so `npm start` is no
+   longer needed. After `git pull`, run `scripts/mac-app.sh restart`.
+   `status` and `uninstall` are also available. Logs go to
+   `~/Library/Logs/assignment-tracker.log`.
+2. In Safari (macOS Sonoma or newer), open http://localhost:3000 and choose
+   **File → Add to Dock**. It opens in its own window with its own icon. In
+   Chrome, use **⋮ → Cast, Save, and Share → Install page as app**.
+
+The data stays in `data.sqlite` in this folder; uninstalling never deletes it.
+
 ## API
 
 - `GET /health` — liveness check

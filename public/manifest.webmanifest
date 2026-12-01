@@ -1,0 +1,12 @@
+{
+  "name": "Assignment Tracker",
+  "short_name": "Assignments",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#161515",
+  "theme_color": "#0d0d0e",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
