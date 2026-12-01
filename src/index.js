@@ -81,9 +81,16 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
       return res.status(400).json({ error: validation.error });
     }
 
+    // completedAt is set the first time an assignment is completed and
+    // cleared when it is reopened.
     const { changes } = db
-      .prepare('UPDATE assignment SET status = ? WHERE id = ?')
-      .run(status, id);
+      .prepare(
+        `UPDATE assignment
+         SET status = ?,
+             completedAt = CASE WHEN ? = 'completed' THEN COALESCE(completedAt, ?) ELSE NULL END
+         WHERE id = ?`
+      )
+      .run(status, status, new Date().toISOString(), id);
     if (changes === 0) {
       return res.status(404).json({ error: 'assignment not found' });
     }

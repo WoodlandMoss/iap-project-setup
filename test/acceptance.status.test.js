@@ -91,3 +91,25 @@ test('the web page is served at /', async () => {
     server.close();
   }
 });
+
+test('completing records completedAt, and reopening clears it', async () => {
+  const { server, baseUrl } = startApp();
+
+  try {
+    const created = await create(baseUrl);
+    assert.strictEqual(created.completedAt, null);
+
+    const before = Date.now();
+    const done = await (await patch(baseUrl, created.id, { status: 'completed' })).json();
+    const stamped = Date.parse(done.completedAt);
+    assert.ok(stamped >= before - 1000 && stamped <= Date.now() + 1000);
+
+    const again = await (await patch(baseUrl, created.id, { status: 'completed' })).json();
+    assert.strictEqual(again.completedAt, done.completedAt);
+
+    const reopened = await (await patch(baseUrl, created.id, { status: 'open' })).json();
+    assert.strictEqual(reopened.completedAt, null);
+  } finally {
+    server.close();
+  }
+});

@@ -351,6 +351,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > and make the color pallete disco elysium coded
 > actually if you can replicate the UI of disco elysium in general that would be amazing
 > ok lets remove the big plus since we can just click a day to add an assignment. also lets rename the different assignment states just NOW for due day of. Soon for a few days away and then something nutral for a week away [...] remove the artsy qoutes. i liked the UI of disco. i dont want you to copy it's wirting.
+> also lets have the completed section remove any completed asignments after 24 hours. if it doesn't aready so we can savor completing it but dont have to remove it ourslefes
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -369,15 +370,23 @@ a GitHub-signed merge commit (`e4ec9df`).
   README describes, added `PATCH /assignments/:id` with `status` `open` or
   `completed`, validated by a new `validateStatus` function. The handler reads
   back the updated row and logs `assignment.status_changed`.
+- **Completed list clears after 24 hours.** Added a `completedAt` column.
+  `createDb` adds it to older databases and stamps rows that were already
+  completed with the upgrade time. `PATCH` sets it the first time an
+  assignment is completed and clears it on reopen. The page lists a
+  completed assignment for 24 hours with a "clears in N hours" count, then
+  drops it from the list. It stays on the calendar and in the database.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
 
 **Diff:**
-- **Added:** `public/index.html`, `test/acceptance.status.test.js`
-- **Modified:** `src/index.js` (static page, `PATCH` route),
+- **Added:** `public/index.html`, `test/acceptance.status.test.js`,
+  `test/unit.db.test.js`
+- **Modified:** `src/db.js` (`completedAt` column and upgrade),
+  `src/index.js` (static page, `PATCH` route),
   `src/validation.js` (`validateStatus`), `test/unit.validation.test.js`
   (two status tests), `README.md` (web page section and `PATCH` route)
 
-26/26 tests passing. This is beyond the M1–M8 milestones and was not
+28/28 tests passing. This is beyond the M1–M8 milestones and was not
 submitted for any of them.

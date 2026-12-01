@@ -227,11 +227,20 @@
     return PALETTE[h % PALETTE.length];
   }
 
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  function hoursLeft(a) {
+    if (!a.completedAt) return 0;
+    return Math.ceil((Date.parse(a.completedAt) + DAY_MS - Date.now()) / 3600000);
+  }
+
   // Status label by how close the due date is.
   function statusFor(a) {
     const n = daysUntil(a.dueDate);
     const plural = (k) => (k === 1 ? '' : 's');
-    if (a.status === 'completed') return { name: 'Done', color: 'var(--sage)' };
+    if (a.status === 'completed') {
+      const h = hoursLeft(a);
+      return { name: 'Done', color: 'var(--sage)', check: `[clears in ${h} hour${h === 1 ? '' : 's'}]` };
+    }
     if (n < 0) return { name: 'Late', color: 'var(--red)', check: `[${-n} day${plural(-n)} late]` };
     if (n === 0) return { name: 'Now', color: 'var(--accent)', check: '[Due today]' };
     if (n <= 3) return { name: 'Soon', color: 'var(--ochre)', check: `[${n} day${plural(n)}]` };
@@ -250,10 +259,14 @@
 
   function renderLog() {
     const open = state.assignments.filter((a) => a.status !== 'completed');
-    const done = state.assignments.filter((a) => a.status === 'completed').reverse();
+    // Completed assignments stay listed for 24 hours, then drop off the list.
+    // They remain on the calendar and in the database.
+    const done = state.assignments
+      .filter((a) => a.status === 'completed' && hoursLeft(a) > 0)
+      .sort((x, y) => (y.completedAt || '').localeCompare(x.completedAt || ''));
     $('scene').textContent = sceneText(open);
     fillLog('log-open', open, 'Nothing to do.');
-    fillLog('log-done', done, 'Nothing finished yet.');
+    fillLog('log-done', done, 'Nothing completed in the last 24 hours.');
   }
 
   function fillLog(id, items, emptyText) {
@@ -454,6 +467,8 @@
 
   render();
   load();
+  // Refresh every minute so "clears in" counts down and expired items drop off.
+  setInterval(render, 60 * 1000);
 </script>
 </body>
 </html>

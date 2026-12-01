@@ -26,7 +26,9 @@ npm start
 Run `npm start` and open http://localhost:3000. The page is a month calendar
 with each assignment on its due date; click any day to add an assignment due
 that day. A column on the left lists every assignment in text, split into
-To do and Completed, with an option to mark it completed or reopen it. Each
+To do and Completed, with an option to mark it completed or reopen it.
+Completed assignments stay in the Completed list for 24 hours, then drop off
+the list automatically; they remain on the calendar and in the database. Each
 open assignment is labeled by how close it is: **Late** (past due), **Now**
 (due today), **Soon** (1–3 days), or **Upcoming** (4 or more days). The
 visual style is inspired by Disco Elysium's interface (dark dialogue-style
@@ -38,7 +40,8 @@ writing are used. The page uses the same JSON API below.
 - `GET /health` — liveness check
 - `POST /assignments` — create an assignment (`title`, `dueDate` required; `course` optional)
 - `GET /assignments` — list all assignments, soonest due date first
-- `PATCH /assignments/:id` — change `status` to `open` or `completed`
+- `PATCH /assignments/:id` — change `status` to `open` or `completed`; completing
+  records `completedAt` (kept if already set), reopening clears it
 
 Every response carries an `X-Request-Id` header (the caller's own, if it
 sent a valid one). 500 responses also include it in the body.
