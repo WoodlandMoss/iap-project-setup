@@ -371,6 +371,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > is there a way to give notifications to me?
 > (chose: Morning summary)
 > lastly as an optiional option under the date can we have a section that shows clickable buttons that are teh days of the week abbeviated that shows when the assinment your adding should repeat with a nother date selection option that shows when it showuld end. like a simple version of whwat outlook does
+> is there a way to make the window not trech the app when not full window?
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -456,6 +457,10 @@ a GitHub-signed merge commit (`e4ec9df`).
   is limited to a year and 200 assignments. Each occurrence is an ordinary
   assignment, completed or late on its own. Tests are in
   `test/acceptance.series.test.js`.
+- **No stretched days.** Calendar rows fill the available height but are
+  never taller than 85% of a day's width (`sizeGrid`, recalculated on
+  resize), so a tall, narrow window no longer stretches days into tall
+  strips. The calendar area scrolls if the window is very short.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
