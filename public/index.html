@@ -315,7 +315,10 @@
     title.textContent = a.title;
     p.append(title);
     const course = a.course ? ` (${a.course})` : '';
-    p.append(document.createTextNode(`${course}, due ${shortDate(a.dueDate)}.`));
+    // Open items already show the days remaining, so only completed items
+    // (whose label shows when they clear) keep the due date.
+    const due = a.status === 'completed' ? `, due ${shortDate(a.dueDate)}` : '';
+    p.append(document.createTextNode(`${course}${due}.`));
 
     const option = document.createElement('button');
     option.className = 'option';
