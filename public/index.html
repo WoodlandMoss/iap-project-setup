@@ -121,7 +121,7 @@
   .weekdays, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .weekdays div { padding: 0 8px 8px; font-size: 11px; color: var(--muted); letter-spacing: 0.24em; text-transform: uppercase; }
   .grid {
-    flex: none; grid-auto-rows: 96px; gap: 1px;
+    flex: 1; grid-auto-rows: minmax(80px, 1fr); gap: 1px;
     background: var(--line); border: 1px solid var(--line);
     box-shadow: 0 0 0 6px rgba(13, 13, 14, 0.55), 0 24px 60px rgba(0, 0, 0, 0.45);
   }
@@ -449,27 +449,7 @@
       cells.push(cell);
     }
     $('grid').replaceChildren(...cells);
-    sizeGrid();
   }
-
-  // Fill the available height, but never let a day get taller than 85% of
-  // its width, so a narrow window doesn't stretch the days into tall strips.
-  function sizeGrid() {
-    const grid = $('grid');
-    if (window.matchMedia('(max-width: 860px)').matches) {
-      grid.style.gridAutoRows = '';
-      return;
-    }
-    const rows = Math.max(1, grid.children.length / 7);
-    const main = grid.parentElement;
-    const style = getComputedStyle(main);
-    const available = main.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
-      - grid.previousElementSibling.offsetHeight - (rows + 1);
-    const byHeight = available / rows;
-    const byWidth = (grid.clientWidth / 7) * 0.85;
-    grid.style.gridAutoRows = `${Math.floor(Math.max(80, Math.min(byHeight, byWidth)))}px`;
-  }
-  window.addEventListener('resize', sizeGrid);
 
   function chip(a) {
     const b = document.createElement('button');
