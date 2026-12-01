@@ -37,7 +37,8 @@ series starts on the first selected weekday on or after the due date). A column 
 Late, Upcoming and Completed, with an option to mark it completed or reopen
 it. The Late section appears only when something is past due.
 Completed assignments stay in the Completed list for 24 hours, then drop off
-the list automatically; they remain on the calendar and in the database. Each
+the list automatically; they remain on the calendar and in the database. Reopening something and
+completing it again within 5 minutes keeps the original 24-hour timer. Each
 open entry shows a colored bracket with the days remaining or days late. The visual style is inspired by Disco Elysium's interface (dark dialogue-style
 log, painterly colors, serif type, numbered options); no game assets or
 writing are used. The page uses the same JSON API below.
@@ -72,7 +73,8 @@ time or `NOTIFY=off` to turn it off.
 - `POST /assignments` — create an assignment (`title`, `dueDate` required; `course` optional)
 - `GET /assignments` — list all assignments, soonest due date first
 - `PATCH /assignments/:id` — change `status` to `open` or `completed`; completing
-  records `completedAt` (kept if already set), reopening clears it
+  records `completedAt` (kept if already set), reopening clears it; completing
+  again within 5 minutes of reopening restores the original `completedAt`
 - `POST /assignments/series` — create a repeating assignment: `title`, `course`,
   `dueDate`, and `repeat: { days: [0–6, Sunday = 0], until }`; up to 200
   assignments within a year, created all-or-nothing

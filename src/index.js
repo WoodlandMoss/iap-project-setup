@@ -7,6 +7,17 @@ const { createLogger } = require('./logger');
 
 const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 
+// Reopening and completing again within this window keeps the original
+// completedAt, so the 24-hour Completed list timer is not reset.
+const REOPEN_GRACE_MS = 5 * 60 * 1000;
+
+// Rows sent to clients omit the internal reopen bookkeeping columns.
+function publicAssignment(row) {
+  if (!row) return row;
+  const { lastCompletedAt, reopenedAt, ...rest } = row; // eslint-disable-line no-unused-vars
+  return rest;
+}
+
 function createApp(db = createDb(), { logger = createLogger() } = {}) {
   const app = express();
   app.use(express.json());
@@ -60,7 +71,7 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
       .get(lastInsertRowid);
 
     req.log.info('assignment.created', { assignmentId: created.id, dueDate: created.dueDate });
-    res.status(201).json(created);
+    res.status(201).json(publicAssignment(created));
   });
 
   // Repeating assignments: one row per selected weekday from dueDate through
@@ -90,7 +101,7 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
     }
 
     const select = db.prepare('SELECT * FROM assignment WHERE id = ?');
-    const created = ids.map((id) => select.get(id));
+    const created = ids.map((id) => publicAssignment(select.get(id)));
     req.log.info('assignment.series_created', { count: created.length, from: series.dates[0], until: repeat.until });
     res.status(201).json({ count: created.length, assignments: created });
   });
@@ -98,7 +109,7 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
   app.get('/assignments', (req, res) => {
     const rows = db.prepare('SELECT * FROM assignment ORDER BY dueDate ASC').all();
     req.log.info('assignment.listed', { count: rows.length });
-    res.json(rows);
+    res.json(rows.map(publicAssignment));
   });
 
   app.patch('/assignments/:id', (req, res) => {
@@ -113,23 +124,43 @@ function createApp(db = createDb(), { logger = createLogger() } = {}) {
       return res.status(400).json({ error: validation.error });
     }
 
-    // completedAt is set the first time an assignment is completed and
-    // cleared when it is reopened.
-    const { changes } = db
-      .prepare(
+    // Completing sets completedAt (kept if already completed). Reopening
+    // clears it but remembers it, so completing again within
+    // REOPEN_GRACE_MS restores the original time instead of restarting the
+    // 24-hour Completed timer.
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const graceStart = new Date(now.getTime() - REOPEN_GRACE_MS).toISOString();
+    const statement = status === 'completed'
+      ? db.prepare(
         `UPDATE assignment
-         SET status = ?,
-             completedAt = CASE WHEN ? = 'completed' THEN COALESCE(completedAt, ?) ELSE NULL END
+         SET status = 'completed',
+             completedAt = CASE
+               WHEN status = 'completed' AND completedAt IS NOT NULL THEN completedAt
+               WHEN lastCompletedAt IS NOT NULL AND reopenedAt >= ? THEN lastCompletedAt
+               ELSE ? END,
+             lastCompletedAt = NULL,
+             reopenedAt = NULL
          WHERE id = ?`
       )
-      .run(status, status, new Date().toISOString(), id);
+      : db.prepare(
+        `UPDATE assignment
+         SET lastCompletedAt = CASE WHEN status = 'completed' THEN completedAt ELSE lastCompletedAt END,
+             reopenedAt = CASE WHEN status = 'completed' THEN ? ELSE reopenedAt END,
+             status = 'open',
+             completedAt = NULL
+         WHERE id = ?`
+      );
+    const { changes } = status === 'completed'
+      ? statement.run(graceStart, nowIso, id)
+      : statement.run(nowIso, id);
     if (changes === 0) {
       return res.status(404).json({ error: 'assignment not found' });
     }
 
     const updated = db.prepare('SELECT * FROM assignment WHERE id = ?').get(id);
     req.log.info('assignment.status_changed', { assignmentId: id, status });
-    res.json(updated);
+    res.json(publicAssignment(updated));
   });
 
   // Classes are the distinct `course` values on assignments; there is no

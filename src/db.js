@@ -21,6 +21,11 @@ function createDb(path = process.env.DB_PATH || 'data.sqlite') {
     db.prepare("UPDATE assignment SET completedAt = ? WHERE status = 'completed'")
       .run(new Date().toISOString());
   }
+  // Internal bookkeeping for reopening: if an assignment is reopened and
+  // completed again within a few minutes, it keeps its original completedAt.
+  for (const column of ['lastCompletedAt', 'reopenedAt']) {
+    if (!columns.includes(column)) db.exec(`ALTER TABLE assignment ADD COLUMN ${column} TEXT`);
+  }
   db.exec('CREATE TABLE IF NOT EXISTS app_setting (key TEXT PRIMARY KEY, value TEXT)');
   return db;
 }

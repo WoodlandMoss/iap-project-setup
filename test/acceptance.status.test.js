@@ -113,3 +113,52 @@ test('completing records completedAt, and reopening clears it', async () => {
     server.close();
   }
 });
+
+test('reopening and completing again within 5 minutes keeps the original completedAt', async () => {
+  const db = createDb(':memory:');
+  const app = createApp(db, { logger: silentLogger });
+  const server = app.listen(0);
+  const baseUrl = `http://localhost:${server.address().port}`;
+
+  try {
+    const created = await create(baseUrl);
+    const first = await (await patch(baseUrl, created.id, { status: 'completed' })).json();
+
+    // Pretend it was completed 3 hours ago, then reopen and complete again right away.
+    const threeHoursAgo = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+    db.prepare('UPDATE assignment SET completedAt = ? WHERE id = ?').run(threeHoursAgo, created.id);
+    const reopened = await (await patch(baseUrl, created.id, { status: 'open' })).json();
+    assert.strictEqual(reopened.completedAt, null);
+    assert.ok(!('lastCompletedAt' in reopened) && !('reopenedAt' in reopened));
+
+    const again = await (await patch(baseUrl, created.id, { status: 'completed' })).json();
+    assert.strictEqual(again.completedAt, threeHoursAgo);
+    assert.notStrictEqual(again.completedAt, first.completedAt);
+  } finally {
+    server.close();
+  }
+});
+
+test('completing again after more than 5 minutes reopened starts a fresh timer', async () => {
+  const db = createDb(':memory:');
+  const app = createApp(db, { logger: silentLogger });
+  const server = app.listen(0);
+  const baseUrl = `http://localhost:${server.address().port}`;
+
+  try {
+    const created = await create(baseUrl);
+    await patch(baseUrl, created.id, { status: 'completed' });
+    const threeHoursAgo = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+    db.prepare('UPDATE assignment SET completedAt = ? WHERE id = ?').run(threeHoursAgo, created.id);
+    await patch(baseUrl, created.id, { status: 'open' });
+
+    // Reopened 10 minutes ago.
+    db.prepare('UPDATE assignment SET reopenedAt = ? WHERE id = ?')
+      .run(new Date(Date.now() - 10 * 60 * 1000).toISOString(), created.id);
+    const before = Date.now();
+    const again = await (await patch(baseUrl, created.id, { status: 'completed' })).json();
+    assert.ok(Date.parse(again.completedAt) >= before - 1000);
+  } finally {
+    server.close();
+  }
+});

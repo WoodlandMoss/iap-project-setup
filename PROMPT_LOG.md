@@ -373,6 +373,7 @@ a GitHub-signed merge commit (`e4ec9df`).
 > lastly as an optiional option under the date can we have a section that shows clickable buttons that are teh days of the week abbeviated that shows when the assinment your adding should repeat with a nother date selection option that shows when it showuld end. like a simple version of whwat outlook does
 > is there a way to make the window not trech the app when not full window?
 > i do want the caender to take up as much space as it can
+> also can we make it so that if we repopen an assignment but close it again within a few minutes id does NOT reseet the 24 hour timer to remove it from completed.
 
 **Response:**
 - **Web page.** Added a single page served by Express at `/`
@@ -462,6 +463,12 @@ a GitHub-signed merge commit (`e4ec9df`).
   at the user's request; the calendar always fills the available space.
   Rows have an 80px minimum, and the calendar area scrolls in very short
   windows.
+- **Reopen grace period.** Reopening remembers the completion time (new
+  internal columns `lastCompletedAt` and `reopenedAt`, added to older
+  databases by `createDb` and never sent to clients). Completing again
+  within 5 minutes restores the original `completedAt`, so the 24-hour
+  Completed timer is not reset. After longer, completing starts a fresh
+  timer. Two new tests are in `test/acceptance.status.test.js`.
 - **Checking.** Checked the page in headless Chromium at desktop and phone
   widths: add, mark completed, and month view all worked, with no browser
   errors.
@@ -477,5 +484,5 @@ a GitHub-signed merge commit (`e4ec9df`).
   `src/validation.js` (`validateStatus`, `validateClassName`), `test/unit.validation.test.js`
   (two status tests), `README.md` (web page section and `PATCH` route)
 
-40/40 tests passing. This is beyond the M1–M8 milestones and was not
+42/42 tests passing. This is beyond the M1–M8 milestones and was not
 submitted for any of them.
